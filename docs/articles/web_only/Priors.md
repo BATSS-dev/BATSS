@@ -330,16 +330,16 @@ INLA::inla.models()$likelihood$gaussian
     ## $hyper$theta1$to.theta
     ## function (x) 
     ## log(x)
-    ## <bytecode: 0x10e120550>
-    ## <environment: 0x10e11a9b0>
+    ## <bytecode: 0x7879158b68>
+    ## <environment: 0x7879154fc8>
     ## attr(,"inla.read.only")
     ## [1] TRUE
     ## 
     ## $hyper$theta1$from.theta
     ## function (x) 
     ## exp(x)
-    ## <bytecode: 0x10e120668>
-    ## <environment: 0x10e11a9b0>
+    ## <bytecode: 0x7879158c80>
+    ## <environment: 0x7879154fc8>
     ## attr(,"inla.read.only")
     ## [1] TRUE
     ## 
@@ -393,16 +393,16 @@ INLA::inla.models()$likelihood$gaussian
     ## $hyper$theta2$to.theta
     ## function (x) 
     ## log(x)
-    ## <bytecode: 0x10e120550>
-    ## <environment: 0x10e11a9b0>
+    ## <bytecode: 0x7879158b68>
+    ## <environment: 0x7879154fc8>
     ## attr(,"inla.read.only")
     ## [1] TRUE
     ## 
     ## $hyper$theta2$from.theta
     ## function (x) 
     ## exp(x)
-    ## <bytecode: 0x10e120668>
-    ## <environment: 0x10e11a9b0>
+    ## <bytecode: 0x7879158c80>
+    ## <environment: 0x7879154fc8>
     ## attr(,"inla.read.only")
     ## [1] TRUE
     ## 

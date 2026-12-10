@@ -1,12 +1,13 @@
 Package: BATSS
 Title: Bayesian Adaptive Trial Simulator Software (BATSS) for Generalised Linear Models
-Version: 2.0.6
+Version: 2.1.0
 Authors@R: c(
   person("Dominique-Laurent", "Couturier", role = c("aut", "cre"), email = "dominique.couturier@mrc-bsu.cam.ac.uk", comment = c(ORCID = "0000-0001-5774-5036")),
-  person("Liz", "Ryan", role = "aut", comment = c(ORCID = "0000-0001-9367-4204")),
   person("Rainer", "Puhr", role = "aut"),
+  person("Arlene", "Jiang", role = "aut", comment = c(ORCID = "0009-0000-3158-8650")),
+  person("Stephane", "Heritier", role = "aut", comment = c(ORCID = "0000-0002-3640-079X")),
   person("Thomas", "Jaki", role = "aut", comment = c(ORCID = "0000-0002-1096-188X")),
-  person("Stephane", "Heritier", role = "aut", comment = c(ORCID = "0000-0002-3640-079X")))
+  person("Liz", "Ryan", role = "aut", comment = c(ORCID = "0000-0001-9367-4204")))
 Description: Defines operating characteristics of Bayesian Adaptive Trials considering a generalised linear model or time-to-event response via Monte Carlo simulations of Bayesian models fitted via integrated Laplace approximations (INLA). 
 URL: https://batss-dev.github.io/BATSS/
 License: GPL-2
@@ -17,4 +18,4 @@ Imports:
     parallel, methods, stats, grDevices, abind, plyr, rlang, R.utils, cli, simsurv, purrr, sm, RColorBrewer
 Additional_repositories: https://inla.r-inla-download.org/R/testing
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.1

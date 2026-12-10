@@ -136,7 +136,7 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
     assign("var",var , envir = env)
     assign("var.control",var.control , envir = env)
     assign("N", id.look$n[n.look], envir = env)  
-    assign("ref",id.group$ref, envir = env)
+    assign("ref",id.group$reference, envir = env)
     
     #call functions from 'var'
     pos.col <- 2                                                                             # initialize the column indicator (starting at two, column one is the response)
@@ -172,7 +172,9 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
           
     tmp_nam <- names(var)[1] 
     args_ <- plyr::.(n=m,mu=mu)                                                             # create a quoted(!) list of available 'ingredients' 
-    if (!(identical(var[[1]],rbinom) || identical(var[[1]],rnbinom))) {
+    if (identical(var[[1]],rpom)) {
+      names(args_)[1:2] <- c("n","eta")
+    } else if (!(identical(var[[1]],rbinom) || identical(var[[1]],rnbinom))) {
       names(args_)[1:2] <- formalArgs(var[[1]])[1:2]  
     } else {
       if (identical(var[[1]],rbinom)) {
@@ -197,6 +199,9 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
     #cat("C")    
     
     dots <- rlang::dots_list(...,.named=TRUE) # dots=NULL
+    if ("control.family" %in% names(dots)) {
+      dots$control.family <- c(dots$control.family,list(control.link=list(model=link)))
+    }
     
     # loop
     #if(INLA::inla.os.type()=="linux"&!is.na(linux.os)){
@@ -209,34 +214,52 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
         temp = table(data[,groupvar])
         id.look[lw,names(temp)] = temp 
         assign("n",temp, envir = env)  
-        assign("ref",id.group$ref, envir = env) 
+        assign("ref",id.group$reference, envir = env) 
         #cat("D")
         # fit 
-        if ("control.family" %in% names(dots)) {
-          control.link <- list(control.link=list(model=link))
-          dots$control.family <- c(dots$control.family,control.link)
+        dataw = data
+        if (family=="pom") {      
+          # INLA pom needs consecutive classes 1..K: empty classes are merged
+          # (log OR unchanged)                                                          
+          dataw[,id.var[1]] = match(dataw[,id.var[1]],sort(unique(dataw[,id.var[1]])))
+          # same cdf (logit/probit) as used to generate the outcome via 'var.control'
+          cdfw = var.control[[names(var)[1]]]$cdf
+          if (is.null(cdfw)) {cdfw = "logit"}
+          control.pom = list(control.pom=list(cdf=cdfw))
+        } else {
+          control.pom = NULL
+        }
+        # pom with a single observed category: no fit, no decision at this look (recruitment continues)
+        nofit = family=="pom" && length(unique(dataw[,id.var[1]]))<2
+        if (nofit) {
+          fit = NULL
+        } else if ("control.family" %in% names(dots)) {
+          dotsw = dots
+          if (is.null(dotsw$control.family$control.pom)) {dotsw$control.family <- c(dotsw$control.family,control.pom)}
           # fit = inla(formula=model, data=data, family=family,
            #           verbose=FALSE,dots)     does nor  work like this
-          fit = do.call(INLA::inla,c(list(formula=model, data=data, family=family,
-                     verbose=FALSE),dots))
+          fit = do.call(INLA::inla,c(list(formula=model, data=dataw, family=family,
+                     verbose=FALSE),dotsw))
         } else {
           # fit = inla(formula=model, data=data, family=family,
           #            control.family=list(control.link=list(model=link)),
           #            verbose=FALSE,dots)
-          fit = do.call(INLA::inla,c(list(formula=model, data=data, family=family,
-                     control.family=list(control.link=list(model=link)),
+          fit = do.call(INLA::inla,c(list(formula=model, data=dataw, family=family,
+                     control.family=c(list(control.link=list(model=link)),control.pom),
                      verbose=FALSE),dots))
         }
         #cat("E")           
         # posteriors, efficacy and futility
         aw = id.target$active
-        if (!is.null(eff.arm)) {
+        if (!is.null(eff.arm) && !nofit) {
           mx.posterior_eff.lt[lw,aw] = apply(id.target[aw,c("id","alternative"),drop=FALSE],1,
                                            posterior.fun,fit=fit,delta=delta.eff[lw]) 
         } else {
           mx.posterior_eff.lt[lw,aw] = NA
         }
-        if (twodelta || (is.null(eff.arm) && !is.null(fut.arm))){
+        if (nofit) {
+            mx.posterior_fut.lt[lw,aw] = NA
+        } else if (twodelta || (is.null(eff.arm) && !is.null(fut.arm))){
             mx.posterior_fut.lt[lw,aw] = apply(id.target[aw,c("id","alternative"),drop=FALSE],1,
                                                posterior.fun,fit=fit,delta=delta.fut[lw])               
         }else{
@@ -246,7 +269,7 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
               mx.posterior_fut.lt[lw,aw] = NA
             }
         }
-        if (!is.null(RAR)) {
+        if (!is.null(RAR) && !nofit) {
           mx.posterior_RAR.lt[lw,aw] = apply(id.target[aw,c("id","alternative"),drop=FALSE],1,
                                              posterior.fun,fit=fit,delta=delta.RAR[lw])
         }
@@ -254,7 +277,7 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
         #cat("F")           
         # update mx.futility.lt and mx.efficacy.lt
         for(tw in 1:n.target){
-            if(aw[tw]){
+            if(aw[tw] && !nofit){
                 # efficacy
                 assign("posterior",mx.posterior_eff.lt[lw,tw], envir = env)
                     # assign("target",names(id.look[lw,names(temp)])==id.target[tw,"group"],envir = env)
@@ -282,8 +305,16 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
         eff.target = apply(mx.efficacy.lt[1:lw,,drop=FALSE],2,any)
         fut.target = apply(mx.futility.lt[1:lw,,drop=FALSE],2,any)
 
-        if (!is.null(eff.arm)) eff.stop = eff.trial(eff.target) else eff.stop = FALSE 
-        if (!is.null(fut.arm)) fut.stop = fut.trial(fut.target) else fut.stop = FALSE
+        if (!is.null(eff.arm)) {
+          eff.stop = R.utils::doCall(eff.trial, args = c(list(eff.target = eff.target), eff.trial.control))
+        } else {
+          eff.stop = FALSE
+        }
+        if (!is.null(fut.arm)) {
+          fut.stop = R.utils::doCall(fut.trial, args = c(list(fut.target = fut.target), fut.trial.control))
+        } else {
+          fut.stop = FALSE
+        }
         #---
         # efficacy       
         if(any(mx.efficacy.lt[lw,aw])){
@@ -319,22 +350,24 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
             if(any(id.target$active)){
                 aw = which(id.target$active)
                 id.target$look[aw]     = lw
-                id.target[aw,c("low","mid","high")] = fit$summary.fixed[id.target$id[aw],
-                                                      c("0.025quant","mean","0.975quant")]
+                if(!nofit){
+                    id.target[aw,c("low","mid","high")] = fit$summary.fixed[id.target$id[aw],
+                                                          c("0.025quant","mean","0.975quant")]
+                }
             }
             break
         # continue
         }else{
           
             # prob per group
-            if(!is.null(RAR)){
+            if(!is.null(RAR) && !nofit){
                 # prob per group
                 assign("posterior",mx.posterior_RAR.lt[lw,id.target$active], envir = env)
                 assign("active",id.group$active, envir = env)
                 #prob = .eval(RAR,envir=env) 
                 assign("n",unlist(id.look[lw, id.group$id]),envir = env)  
                 #assign ingredients to environment 'env' 
-                assign("ref",id.group$ref,envir = env)
+                assign("ref",id.group$reference,envir = env)
                 assign("N",id.look$n[n.look],envir = env)
                 assign("RAR.control", RAR.control, envir = env)
                 prob = R.utils::doCall(RAR, args = c(plyr::.(posterior=posterior,n=n,N=N,ref=ref,active=active), RAR.control) ,envir = env)      #call function RAR in environment 'env'
@@ -381,7 +414,6 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
             # response
             X = model.matrix(model[-2], data = new)                                           # call model matrix from formula object 
             #---
-            if(ncol(X)!=length(beta)){"ncol(X) != length(beta)"}
             XB = X%*%beta[colnames(X)]
             assign("mu",switch(link,
                                "identity" = XB,
@@ -395,7 +427,9 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
             
             tmp_nam <- names(var)[1] 
             args_ <- plyr::.(n=m,mu=mu)                                                             # create a quoted(!) list of available 'ingredients' 
-            if (!(identical(var[[1]],rbinom) || identical(var[[1]],rnbinom))) {
+            if (identical(var[[1]],rpom)) {
+              names(args_)[1:2] <- c("n","eta")
+            } else if (!(identical(var[[1]],rbinom) || identical(var[[1]],rnbinom))) {
               names(args_)[1:2] <- formalArgs(var[[1]])[1:2]  
             } else {
               if (identical(var[[1]],rbinom)) {

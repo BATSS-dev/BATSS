@@ -150,3 +150,44 @@ RAR.optimal = function(active){
   prob = c(sqrt(K), rep(1,K))/tot
   prob
 }
+
+
+# ----- ORDINAL OUTCOME -----
+
+# category probabilities after shifting baseline proportions 'props' by the linear predictor 'eta'
+# (cumulative model: F^-1(P(Y<=k)) = F^-1(cumsum(props)[k]) - eta, with F the logistic or normal cdf)
+apply_logOR = function(props, eta, cdf="logit"){
+  if(cdf=="probit"){
+    qfun = qnorm
+    pfun = pnorm
+  }else{
+    qfun = qlogis
+    pfun = plogis
+  }
+  cprops  = cumsum(props)
+  cprops1 = pfun(qfun(cprops[-length(cprops)]) - eta)
+  c(cprops1[1], diff(cprops1), 1-cprops1[length(cprops1)])
+}
+
+#' @name rpom
+#' @title Ordinal outcome generation under a proportional odds model
+#' @description [rpom] generates ordinal outcomes with categories `1, ..., length(props)` under a proportional odds model with logit link (default), i.e. with \eqn{logit P(Y \le k) = \alpha_k - \eta}, or under the corresponding cumulative probit model, i.e. with \eqn{\Phi^{-1}(P(Y \le k)) = \alpha_k - \eta}, where the cut-points (e.g., \eqn{\alpha_k = logit(p_1+...+p_k)} for the logit link) are defined by the baseline category proportions `props` and \eqn{\eta} is the linear predictor (in the absence of an intercept and additional predictors, the log odds ratio with respect to baseline). Positive values of `eta` thus shift the outcome towards higher categories, matching the parametrisation of the INLA family `pom` (and of \link[MASS]{polr}). It is meant to be used as the outcome generating function in argument `var` of [batss.glm] together with `family = "pom"` and `link = "identity"`, in which case [batss.glm] passes the linear predictor to `eta` and fits the model with the same `cdf` (provided via '`var.control`', e.g., `var.control = list(y = list(props = rep(0.1, 10), cdf = "probit"))`).
+#' @param n the number of observations to generate.
+#' @param props a vector of baseline category probabilities (summing to 1), to be provided via '`var.control`' in [batss.glm]. INLA's `pom` family accepts at most 10 categories.
+#' @param eta a vector of length `n` (or a scalar, then used for all `n` observations) of linear predictor values.
+#' @param cdf a character string, either `"logit"` (default; proportional odds model) or `"probit"` (cumulative probit model), corresponding to the options of `control.pom` of the INLA family `pom`.
+#' @return [rpom] returns an integer vector of length `n` with values in `1, ..., length(props)`.
+#' @seealso [batss.glm()]
+#' @examples
+#' table(rpom(1000, props = rep(0.1, 10), eta = 0))
+#' table(rpom(1000, props = rep(0.1, 10), eta = 0.4))
+#' table(rpom(1000, props = rep(0.1, 10), eta = 0.25, cdf = "probit"))
+#' @export
+rpom = function(n, props, eta, cdf="logit"){
+  if(!is.element(cdf, c("logit","probit"))){stop("'cdf' should be 'logit' or 'probit'")}
+  if(length(eta)==1){eta = rep(eta, n)}
+  probs_list = lapply(unique(eta), function(x){apply_logOR(props, x, cdf)})
+  names(probs_list) = unique(eta)
+  vapply(eta, FUN.VALUE = integer(1),
+         function(etaw){sample(seq_along(props), size = 1, prob = probs_list[[as.character(etaw)]])})
+}

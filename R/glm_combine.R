@@ -79,7 +79,7 @@ batss.combine = function(paths, force=FALSE){# paths
         fut.g  = batss.res.fg(estimate,id.target,n.look)
         sample = batss.res.s1(trial_r,group=out$par$group$id,
                               type=c(apply(estimate[,"type",,drop=FALSE],2:3,paste0,collapse="")),
-                              early=apply(estimate[,"look",,drop=TRUE]<n.look,2,all))
+                              early=c(apply(estimate[,"look",,drop=FALSE]<n.look,2:3,all)))
         scenario = batss.res.s2(sample,target=id.target$id)
         out[[Hw[hw]]] = list(estimate = estimate,
                         target   = list(par=tar.p,global=tar.g),
@@ -113,7 +113,7 @@ batss.combine = function(paths, force=FALSE){# paths
         fut.g    = batss.res.fg(estimate,id.target,n.look)
         sample   = batss.surv.res.s1(trial_r,group=out$par$group$id,
                                      type=c(apply(estimate[,"type",,drop=FALSE],2:3,paste0,collapse="")),
-                                     early=apply(estimate[,"look",,drop=TRUE]<n.look,2,all))
+                                     early=c(apply(estimate[,"look",,drop=FALSE]<n.look,2:3,all)))
         scenario = batss.res.s2(sample,target=id.target$id)
         out[[Hw[hw]]]   = list(estimate = estimate,
                         target   = list(par=tar.p,global=tar.g),

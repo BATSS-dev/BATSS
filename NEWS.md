@@ -1,3 +1,30 @@
+## Version 2.1.0
+
+-   Ordinal outcomes in `batss.glm` (contributed by Arlene Jiang, 
+    The Hospital for Sick Children, Toronto):
+    -   `family = "pom"` fits INLA's proportional odds model 
+        (at most 10 categories)
+    -   new function `rpom` generating ordinal outcomes 
+        under a proportional odds model from baseline category 
+        proportions and the linear predictor, with logit (default) 
+        or probit cumulative link (`cdf = "probit"` in `var.control`, 
+        then also used in the INLA fit)
+    -   no model is fitted (and no decision made) at a look where 
+        a single outcome category has been observed so far
+-   Fixes to `batss.glm`:
+    -   `interim = NA` now specifies a fixed (non-adaptive) design
+        with a single look at the maximum sample size `N`
+    -   `eff.trial.control` and `fut.trial.control` are now passed
+        to the trial-level stopping rules
+    -   a vector `delta.RAR` (one value per look) is now accepted
+    -   corrected warning when `prob0` does not sum to 1 (only 
+        given when all values are below 1, i.e., probabilities)
+-   Fix to the handling of variables in `batss.glm`: `model` may 
+    include  interactions and `I()` terms; the check that each 
+    variable of `model` has a generating function in `var` now works
+-   Fix to `batss.combine` for designs with a single target 
+    parameter
+
 ## Version 2.0.6
 
 -   Fixes a bug in `batss.surv` (reported by Stina Zetterstrom) that

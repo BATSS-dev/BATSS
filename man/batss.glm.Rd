@@ -44,7 +44,7 @@ batss.glm(
 
 \item{var.control}{An optional list of control parameters for the functions indicated in '\code{var}'. The names of the list items need to correspond to the names used in '\code{var}'. Each element is another list with names of the elements corresponding to the parameter names of the functions specified in '\code{var}'.}
 
-\item{family}{A character string indicating the name of the conditional distribution as described in the package INLA (check \link[INLA]{inla.list.models}). Default set to '\code{gaussian}'.}
+\item{family}{A character string indicating the name of the conditional distribution as described in the package INLA (check \link[INLA]{inla.list.models}). Default set to '\code{gaussian}'. Ordinal outcomes are handled by the proportional odds model \code{family = "pom"} (at most 10 categories, see \link{rpom}): categories with no observations at a given look are merged before fitting (which leaves the treatment log odds ratios unchanged), and the model intercept is not identified (it is confounded with the cut-points) and should not be interpreted. A cumulative probit model is obtained by adding \code{cdf = "probit"} to the outcome entry of '\code{var.control}' (e.g., \code{var.control = list(y = list(props = rep(0.1, 10), cdf = "probit"))}), which is then used both to generate (see \link{rpom}) and to fit the outcome.}
 
 \item{link}{A character string describing the link function to be used in the model to relate the outcome to the set of predictors: 'identity', 'log', 'logit', 'probit', 'robit', 'cauchit', 'loglog' and 'cloglog' are the currently available options. Default set to 'identity'.}
 
@@ -58,7 +58,7 @@ batss.glm(
 
 \item{N}{A scalar indicating the maximum sample size.}
 
-\item{interim}{A list of parameters related to interim analyses. Currently, only '\code{recruited}' is available.  It consists in a vector of integers indicating the number of completed observations at each look, last excluded, in increasing order.}
+\item{interim}{A list of parameters related to interim analyses. Currently, only '\code{recruited}' is available.  It consists in a vector of integers indicating the number of completed observations at each look, last excluded, in increasing order. Setting \code{interim = NA} specifies a fixed (non-adaptive) design with a single look at the maximum sample size \code{N}.}
 
 \item{prob0}{A named vector with initial allocation probabilities. Names need to correspond to the levels of the grouping variable. If \code{RAR = NULL}, these probabilities/ratios will be used throughout (fixed allocation probabilities).}
 

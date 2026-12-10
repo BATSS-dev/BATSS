@@ -52,7 +52,7 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
   assign("surv.control",surv.control , envir = env)
   
   assign("N", id.look$n[n.look], envir = env)
-  assign("ref",id.group$ref, envir = env)
+  assign("ref",id.group$reference, envir = env)
   assign("fup",fup, envir = env)
   pos.col <- 3                                                                             # initialize the column indicator (starting at two, column one is the response)
   for(vw in 1:length(var)) {                                                               # cycle through all variables in 'var' - starting from 2 because the first variable here is the response
@@ -152,7 +152,7 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
           assign("var.control", var.control , envir = env)
           assign("surv.control",surv.control , envir = env)
           assign("N", id.look$n[n.look], envir = env)
-          assign("ref",id.group$ref, envir = env)
+          assign("ref",id.group$reference, envir = env)
           assign("fup",fup, envir = env)
           
           pos.col <- 3                                                                             # initialize the column indicator (starting at two, column one is the response)
@@ -374,7 +374,7 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
     id.look[lw,names(temp)] = temp
     
     assign("n",temp, envir = env)
-    assign("ref",id.group$ref[id.group$active], envir = env)
+    assign("ref",id.group$reference[id.group$active], envir = env)
     assign("interim$time",interim$time, envir = env)
     assign("interim$event",interim$event, envir = env)
     
@@ -714,7 +714,7 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
           #prob = .eval(RAR,envir=env)
           assign("n",unlist(id.look[lw, id.group$id]),envir = env)                                         #assign ingredients to environment 'env'
           assign("n.ev",id.look[lw,paste0("ev(",id.group$id,")")],envir = env) 
-          assign("ref",id.group$ref,envir = env)
+          assign("ref",id.group$reference,envir = env)
           assign("N",id.look$n[n.look],envir = env)
           assign("RAR.control", RAR.control, envir = env)
           prob = R.utils::doCall(RAR, args = c(plyr::.(posterior=posterior,n=n, n.ev=n.ev,N=N,ref=ref,active=active), RAR.control), envir = env)      #call function RAR in environment 'env'
@@ -858,7 +858,7 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
                   assign("var.control", var.control , envir = env)
                   assign("surv.control",surv.control , envir = env)
                   assign("N", id.look$n[n.look], envir = env)
-                  assign("ref",id.group$ref, envir = env)
+                  assign("ref",id.group$reference, envir = env)
                   assign("fup",fup, envir = env)
                   
                   pos.col <- 3                                                                             # initialize the column indicator (starting at two, column one is the response)

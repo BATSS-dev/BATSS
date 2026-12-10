@@ -26,6 +26,8 @@
   outputs
 - [`print(`*`<summary.batss>`*`)`](print.summary.batss.md) : Print the
   summary function for 'BATSS' outputs
+- [`rpom()`](rpom.md) : Ordinal outcome generation under a proportional
+  odds model
 - [`summary(`*`<batss>`*`)`](summary.batss.md) : Summary function for
   'BATSS' outputs
 - [`violin.density()`](violin.density.md) : Violin plot density

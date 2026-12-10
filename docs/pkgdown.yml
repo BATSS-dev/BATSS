@@ -1,5 +1,5 @@
 pandoc: 3.1.2
-pkgdown: 2.2.0
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   web_only/ancova: web_only/ancova.html
@@ -10,4 +10,4 @@ articles:
   web_only/negbin: web_only/negbin.html
   web_only/parallelisation: web_only/parallelisation.html
   web_only/priors: web_only/priors.html
-last_built: 2026-08-07T07:23Z
+last_built: 2026-12-10T23:28Z

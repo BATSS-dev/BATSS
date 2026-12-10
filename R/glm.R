@@ -4,7 +4,7 @@
 #' @param model an object of class '\link[stats]{formula}' indicating a symbolic description of the model to be fitted (as in the \link[stats]{lm} and \link[stats]{glm} functions).
 #' @param var A list. Each entry corresponds to a variable described under '`model`' and indicates the name of a function allowing to generate variates (like \link[stats]{rnorm} and \link[stats]{rexp}, for example). The list names have to match the variable names unded in '`model`' and its first element should correspond to the model outcome. The grouping variable corresponding to the target parameters has to be of class '\link[base]{factor}' with levels corresponding to the names indicated in argument `prob0` (see below).
 #' @param var.control An optional list of control parameters for the functions indicated in '`var`'. The names of the list items need to correspond to the names used in '`var`'. Each element is another list with names of the elements corresponding to the parameter names of the functions specified in '`var`'. 
-#' @param family A character string indicating the name of the conditional distribution as described in the package INLA (check \link[INLA]{inla.list.models}). Default set to '`gaussian`'.
+#' @param family A character string indicating the name of the conditional distribution as described in the package INLA (check \link[INLA]{inla.list.models}). Default set to '`gaussian`'. Ordinal outcomes are handled by the proportional odds model `family = "pom"` (at most 10 categories, see [rpom]): categories with no observations at a given look are merged before fitting (which leaves the treatment log odds ratios unchanged), and the model intercept is not identified (it is confounded with the cut-points) and should not be interpreted. A cumulative probit model is obtained by adding `cdf = "probit"` to the outcome entry of '`var.control`' (e.g., `var.control = list(y = list(props = rep(0.1, 10), cdf = "probit"))`), which is then used both to generate (see [rpom]) and to fit the outcome.
 #' @param link A character string describing the link function to be used in the model to relate the outcome to the set of predictors: 'identity', 'log', 'logit', 'probit', 'robit', 'cauchit', 'loglog' and 'cloglog' are the currently available options. Default set to 'identity'.
 #' @param beta A numerical vector of parameter values for the linear predictor. Its length has to match the number of column of the **X** matrix induced by the formula indicated under '`model`' (check \link[stats]{model.matrix}).
 #' @param which A numerical vector indicating the position of the target `beta` parameters.
@@ -13,7 +13,7 @@
 #' @param RAR A function defining the response-adaptive randomisation probabilities of each group - reference group included - with the same group names and ordering as used in '`prob0`'. Arguments of this function will typically consider 'BATSS' ingredients. Check [RAR.trippa] and [RAR.optimal] for examples. If `RAR = NULL` (default), the probabilities/ratios indicated under `prob0` will be used throughout (fixed allocation probabilities).
 #' @param RAR.control An optional list of control parameters for the function provided in '`RAR`'. 
 #' @param N A scalar indicating the maximum sample size.
-#' @param interim A list of parameters related to interim analyses. Currently, only '`recruited`' is available.  It consists in a vector of integers indicating the number of completed observations at each look, last excluded, in increasing order.
+#' @param interim A list of parameters related to interim analyses. Currently, only '`recruited`' is available.  It consists in a vector of integers indicating the number of completed observations at each look, last excluded, in increasing order. Setting `interim = NA` specifies a fixed (non-adaptive) design with a single look at the maximum sample size `N`.
 #' @param prob0 A named vector with initial allocation probabilities. Names need to correspond to the levels of the grouping variable. If `RAR = NULL`, these probabilities/ratios will be used throughout (fixed allocation probabilities).
 #' @param delta.eff A vector (of length equal to the number of looks (i.e., number of interims + 1)) of clinically meaningful treatment effect values (on the linear predictor scale) to be used to define the efficacy-related posterior probabilities for each target parameter at each look. If a scalar is provided, the same value is used at each look. The default is `delta.eff = 0`. 
 #' @param delta.fut A vector (of length equal to the number of looks (i.e., number of interims + 1)) of clinically meaningful treatment effect values (on the linear predictor scale) to be used to define the futility-related posterior probabilities for each target parameter at each look. If a scalar is provided, the same value is used at each look. The default is `delta.fut = delta.eff`. 
@@ -111,32 +111,45 @@ if (!is.character(model) && ! plyr::is.formula(model))
   stop("invalid 'model' argument")
 if (!is.list(var) || !all(sapply(var,is.function)))
   stop("'var' must be a list of functions")
-if (is.null(intersect(names(var),intersect(setdiff(unlist(strsplit(all.vars(model),"1")),all.vars(model)),
-                                           setdiff(unlist(strsplit(all.vars(model),"2")),all.vars(model))))) && 
-    !setequal(all.vars(model),names(var)))
-  stop("all variables in the model formula must have a generating function in the 'var' list")
 if (!(family %in% names(INLA::inla.models()$likelihood))){
   stop("invalid 'family' argument, see help files and inla documentation for available families")
 } else {
-  if (!(family %in% c("gaussian","binomial","nbinomial","poisson")))
-    warning("functionality only tested for gaussian, binomial, negative binomial and poisson distributions")
+  if (!(family %in% c("gaussian","binomial","nbinomial","poisson","pom")))
+    warning("functionality only tested for gaussian, binomial, negative binomial, poisson and pom (proportional odds) distributions")
+}
+if (family=="pom" && !is.null(var.control[[names(var)[1]]]$props) && length(var.control[[names(var)[1]]]$props) > 10){
+  stop("INLA's 'pom' family accepts at most 10 ordinal categories: merge categories in 'props'")
+}
+if (family=="pom"){
+  cdfw = var.control[[names(var)[1]]]$cdf
+  if (is.null(cdfw)) {cdfw = "logit"}
+  if (!is.element(cdfw, c("logit","probit"))) {stop("'cdf' in 'var.control' should be 'logit' or 'probit'")}
+  dotsw = list(...)
+  if (!is.null(dotsw$control.family$control.pom$cdf) && dotsw$control.family$control.pom$cdf!=cdfw) {
+    stop("the 'cdf' of 'control.pom' (via '...') differs from the 'cdf' used to generate the outcome (via 'var.control')")
+  }
 }
 if (!(link %in% INLA::inla.models()$likelihood[[family]]$link) || !(link %in% c("identity","log","logit","probit","robit","cauchit","loglog","cloglog")))
   stop("'link' not supported, see help files and inla documentation for available link functions")
-if (!is.null(interim)){
+if (identical(interim, NA)){
+  interim.recruited = NULL
+} else if (!is.null(interim)){
   if(!inherits(interim,"list")){stop("'interim' should be a list")}
   interim.recruited = interim$recruited
-}else{
-    stop("'interim' should be provided")
-  } 
+} else {
+  stop("'interim' should be provided")
+}
+if (!is.null(RAR) && is.null(interim.recruited)){
+  warning("'RAR' is not NULL but 'interim = NA' (fixed design): RAR will have no effect")
+}
 if (!is.null(interim.recruited) && !is.numeric(unlist(interim.recruited))) 
   stop("'interim.recruited' must be a (list of) numeric vector(s)")
 if (!is.null(interim.recruited) && any(interim.recruited < 0)) 
   stop("negative interim recruitment numbers not allowed")
 if ((N < 0) || length(N)>1) {
   stop("total sample size 'N' must be a positive scalar")
-  N <-  floor(N)
 }
+N <- floor(N)
 if (length(which)>length(beta))
   stop("number of targets greater than number of parameters")
 if ((!is.null(RAR) && !(is.function(RAR))) || 
@@ -149,7 +162,7 @@ if (!is.null(interim.recruited) && any(interim.recruited > N)) {
   warning("some interim analyses are outside the maximum sample size and will be ignored")
   interim.recruited <- interim.recruited[interim.recruited<N]
 }
-if (all(prob0<0) && sum(prob0)!=1)
+if (all(prob0 >= 0) && all(prob0 < 1) && sum(prob0) != 1)
   warning("sum of 'prob0' not equal to 1")
 
 
@@ -183,7 +196,6 @@ for (ii in 1:length(var[-1])) {
   if (is.matrix(covar[[ii]])) colnames(covar[[ii]]) <- paste0(tmp_nam,1:dim(covar[[ii]])[2])
 }
 
-n.var <- length(all.vars(model))
 id.var <- names(var)
 if (any(sapply(covar,is.matrix))) {
   where.mat <- which(sapply(covar,is.matrix))
@@ -196,6 +208,10 @@ if (any(sapply(covar,is.matrix))) {
       id.var <- c(id.var,names(var[ii+1]))
     }
   }
+}
+n.var  <- length(id.var)
+if(any(!is.element(unique(all.vars(model)),id.var))){
+   stop("all variables in the model formula must have a generating function in the 'var' list")
 }
 
 m0     = length(covar[[1]])
@@ -227,7 +243,7 @@ id.group = data.frame(pos = 1:n.group,
 tmp = labels(terms(model))
 whichw = rep(FALSE,length(tmp))
 for(pw in 1:length(tmp)){
-    if(is.factor(data[,tmp[pw]])){
+    if(is.element(tmp[pw],names(data)) && is.factor(data[,tmp[pw]])){
         whichw[pw] = all(!is.na(match(id.group$id,levels(data[,tmp[pw]]))))&
                      all(!is.na(match(levels(data[,tmp[pw]]),id.group$id)))
         }
@@ -308,7 +324,7 @@ if(!(is.null(eff.arm) || is.null(fut.arm))){
     delta.eff = delta.fut = tmp
 }}  
 
-if (length(delta.RAR==1)) delta.RAR = rep(delta.RAR,n.look)
+if (length(delta.RAR)==1) delta.RAR = rep(delta.RAR,n.look)
 if (length(delta.RAR)!=n.look) stop("length of delta.RAR not equal to number of looks")
 
 # trial stopping rules

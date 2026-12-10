@@ -74,7 +74,17 @@ batss.glm(
   A character string indicating the name of the conditional distribution
   as described in the package INLA (check
   [inla.list.models](https://rdrr.io/pkg/INLA/man/list-models.html)).
-  Default set to '`gaussian`'.
+  Default set to '`gaussian`'. Ordinal outcomes are handled by the
+  proportional odds model `family = "pom"` (at most 10 categories, see
+  [rpom](rpom.md)): categories with no observations at a given look are
+  merged before fitting (which leaves the treatment log odds ratios
+  unchanged), and the model intercept is not identified (it is
+  confounded with the cut-points) and should not be interpreted. A
+  cumulative probit model is obtained by adding `cdf = "probit"` to the
+  outcome entry of '`var.control`' (e.g.,
+  `var.control = list(y = list(props = rep(0.1, 10), cdf = "probit"))`),
+  which is then used both to generate (see [rpom](rpom.md)) and to fit
+  the outcome.
 
 - link:
 
@@ -120,7 +130,9 @@ batss.glm(
   A list of parameters related to interim analyses. Currently, only
   '`recruited`' is available. It consists in a vector of integers
   indicating the number of completed observations at each look, last
-  excluded, in increasing order.
+  excluded, in increasing order. Setting `interim = NA` specifies a
+  fixed (non-adaptive) design with a single look at the maximum sample
+  size `N`.
 
 - prob0:
 

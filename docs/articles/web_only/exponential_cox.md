@@ -337,4 +337,4 @@ first interim assessment of rEECur, an international randomized
 controlled trial of chemotherapy for the treatment of recurrent and
 primary refractory Ewing sarcoma.” *Journal of Clinical Oncology* 37
 (15_suppl): 11007–7.
-[https://doi.org/10.1200/JCO.2019.37.15\\suppl.11007](https://doi.org/10.1200/JCO.2019.37.15%5C_suppl.11007).
+[https://doi.org/10.1200/JCO.2019.37.15\\suppl.11007](https://doi.org/10.1200/JCO.2019.37.15\_suppl.11007).

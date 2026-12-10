@@ -24,8 +24,8 @@ install.packages("BATSS")
 To install the development version of the BATSS package from GitHub, run
 
 ```r
-install.packages("devtools")
-devtools::install_github("batss-dev/BATSS")
+install.packages("pak")
+pak::pak("batss-dev/BATSS")
 ```
 
-Note that a developement integer is added to the package version sequence when BATSS is intalled via GitHub, so that the package version breaks down into `major`.`minor`.`patch`.`dev`. 
+Note that a development integer is added to the package version sequence when BATSS is installed via GitHub, so that the package version breaks down into `major`.`minor`.`patch`.`dev`. 

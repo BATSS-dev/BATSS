@@ -270,10 +270,6 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
   
   #cat("B")
   # prepare
-  posterior.fun = function(inf,fit,delta){
-    prob = INLA::inla.pmarginal(delta, fit$marginals.fixed[[unlist(inf[1])]])
-    ifelse(inf[2]=="greater",1-prob,prob)
-  }
   mx.posterior_eff.lt = mx.posterior_fut.lt = matrix(NA,nrow=n.look,ncol=n.target,dimnames=list(id.look$id,id.target$id))
   if (!is.null(RAR))  mx.posterior_RAR.lt = mx.posterior_eff.lt
   mx.futility.lt = mx.efficacy.lt = matrix(FALSE,nrow=n.look,ncol=n.target,
@@ -601,13 +597,13 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
     
     if (!is.null(eff.arm)) {
       mx.posterior_eff.lt[lw,aw] = apply(id.target[aw,c("id","alternative"),drop=FALSE],1,
-                                         posterior.fun,fit=fit,delta=delta.eff[lw])
+                                         batss.trial.posterior,fit=fit,delta=delta.eff[lw])
     } else {
       mx.posterior_eff.lt[lw,aw] = NA
     }
     if (twodelta || (is.null(eff.arm) && !is.null(fut.arm))){
       mx.posterior_fut.lt[lw,aw] = apply(id.target[aw,c("id","alternative"),drop=FALSE],1,
-                                         posterior.fun,fit=fit,delta=delta.fut[lw])
+                                         batss.trial.posterior,fit=fit,delta=delta.fut[lw])
     }else{
       if (!is.null(fut.arm)) {
         mx.posterior_fut.lt[lw,aw] = mx.posterior_eff.lt[lw,aw]
@@ -617,7 +613,7 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
     }
     if (!is.null(RAR)) {
       mx.posterior_RAR.lt[lw,aw] = apply(id.target[aw,c("id","alternative"),drop=FALSE],1,
-                                         posterior.fun,fit=fit,delta=delta.RAR[lw])
+                                         batss.trial.posterior,fit=fit,delta=delta.RAR[lw])
     }
     
     #cat("F")
@@ -655,8 +651,16 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
     eff.target = apply(mx.efficacy.lt[1:lw,,drop=FALSE],2,any)
     fut.target = apply(mx.futility.lt[1:lw,,drop=FALSE],2,any)
     
-    if (!is.null(eff.arm)) eff.stop = eff.trial(eff.target) else eff.stop = FALSE                 #call function directly (I don't think this would have worked with a user specified function before)
-    if (!is.null(fut.arm)) fut.stop = fut.trial(fut.target) else fut.stop = FALSE
+    if (!is.null(eff.arm)) {
+      eff.stop = R.utils::doCall(eff.trial, args = c(list(eff.target = eff.target), eff.trial.control))
+    } else {
+      eff.stop = FALSE
+    }
+    if (!is.null(fut.arm)) {
+      fut.stop = R.utils::doCall(fut.trial, args = c(list(fut.target = fut.target), fut.trial.control))
+    } else {
+      fut.stop = FALSE
+    }
     #---
     # efficacy
     if(any(mx.efficacy.lt[lw,aw])){

@@ -28,7 +28,7 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
   on.exit(devAskNewPage(oask))
   }
   oldpar <- par(no.readonly = TRUE) 
-  on.exit(par(oldpar)) 
+  on.exit(par(oldpar), add = TRUE) 
   mc = match.call()    
   # hypothesis 
   if(is.na(match(hypothesis,names(x)))){
@@ -174,7 +174,7 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
       x$look$pi.hat = 0
       x$look$pi.hat[match(names(table(total.r)),x$look$n)] = table(total.r)/nrow(mx.n.rg)*100
       n.look = nrow(x$look)
-      shift  = mean(x$look$n[-1]-x$look$n[-n.look])*0.2
+      shift  = ifelse(n.look>1, mean(x$look$n[-1]-x$look$n[-n.look])*0.2, x$look$n[1]*0.2)
       # options
       cex  = if(!any(names(mc)=="cex")){1}else{eval(mc$cex)}        
       ylim = if(!any(names(mc)=="ylim")){max(x$look$pi.hat)*c(0,1.05)}else{eval(mc$ylim)}

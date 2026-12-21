@@ -22,7 +22,7 @@
 #' @param n.max A vector indicating the maximum sample size per arm, if a scalar is given the same size will be used for all arms.
 #' @param event.max A scalar indicating the maximum number of event.max in the control group, once reached the trial will stop recruiting
 #' @param t.max A scalar of the maximum trial duration, safeguard if 'events' takes too long to reach
-#' @param interim A list of parameters related to interim analyses. Possible list items include, '`recruited`' a vector of integers indicating the number of recruited participants at each look, last excluded, in increasing order, '`time`' a vector of integers indicating the time points of interim analyses, and '`event`' a vector of integers indicating the number of events. '`event.type`' is a character string describing the groups that are counted towards the numbers in '`event`' with options options '`all`', counting all events,'`control`', counting events in the control group only, '`cplusone`', counting the control plus treatments individually (this will result in different time points for the interims of the treatment groups), and '`min`', counting the last group to reach the threshold. See details for explanations and combinations.
+#' @param interim A list of parameters related to interim analyses. Possible list items include, '`recruited`' a vector of distinct positive integers indicating the number of recruited participants at each look, the final analysis excluded (alternatively, `recruited = list(m0 = , m = )` sets looks at `m0`, `m0 + m`, `m0 + 2m`, ... up to `N`, with `m0` and `m` positive integers), '`time`' a vector of integers indicating the time points of interim analyses, and '`event`' a vector of integers indicating the number of events. '`event.type`' is a character string describing the groups that are counted towards the numbers in '`event`' with options options '`all`', counting all events,'`control`', counting events in the control group only, '`cplusone`', counting the control plus treatments individually (this will result in different time points for the interims of the treatment groups), and '`min`', counting the last group to reach the threshold. See details for explanations and combinations.
 #' @param fup A scalar specifying the follow-up time of the last patient recruited and hence the final analysis, this only applies if 'maxt=NULL' in 'surv.control'.
 #' @param prob0 A named vector with initial allocation probabilities. Names need to correspond to the levels of the grouping variable. If `RAR = NULL`, these probabilities/ratios will be used throughout (fixed allocation probabilities).
 #' @param delta.eff A vector (of length equal to the number of looks (i.e., number of interims + 1)) of clinically meaningful treatment effect values (on the linear predictor scale) to be used to define the efficacy-related posterior probabilities for each target parameter at each look. If a scalar is provided, the same value is used at each look. The default is `delta.eff = 0`. 
@@ -75,6 +75,9 @@ batss.surv = function(
   #require(plyr); require(rlang); require(R.utils); require(simsurv); require(foreach); require(INLA);require(Matrix)
   
   call <- match.call()                       #save call
+  rulesw = batss.check.args(model, var, RAR, eff.arm, eff.trial, fut.arm, fut.trial)
+  eff.trial = rulesw$eff.trial
+  fut.trial = rulesw$fut.trial
   model <- as.formula(model)                 #allow for string and formula input
   
   #---
@@ -86,34 +89,15 @@ batss.surv = function(
   #some checks
   n = m = prob = NULL
   #error messages
-  if (!is.character(model) && !is.formula(model))
-    stop("invalid 'model' argument")
-  if (!is.list(var) || !all(sapply(var,is.function)))
-    stop("'var' must be a list of functions")
-  if (is.null(intersect(names(var),intersect(setdiff(unlist(strsplit(attr(terms(model),"term.labels"),"1")),attr(terms(model),"term.labels")),
-                                             setdiff(unlist(strsplit(attr(terms(model),"term.labels"),"2")),attr(terms(model),"term.labels"))))) &&
-      !setequal(attr(terms(model),"term.labels"),names(var)))
-    stop("all variables on the right side of the model formula must have a generating function in the 'var' list")
   if (!(family %in% names(INLA::inla.models()$likelihood)))
     stop("invalid 'family' argument, see help files and inla documentation for available families")
-  if (!is.null(interim$recruited) && !is.numeric(unlist(interim$recruited)))
-    stop("'interim$recruited' must be a (list of) numeric vector(s)")
   if (!is.null(interim$time) && any(na.omit(interim$time) < 0))
     stop("negative times for interims not allowed")
   if (!is.null(interim$event) && any(interim$event < 0))
     stop("negative interim event numbers not allowed")
-  if (!is.null(interim$recruited) && any(interim$recruited < 0))
-    stop("negative interim recruitment numbers not allowed")
-  if ((N <= 0) || length(N)>1)
-    stop("total sample size 'N' must be a positive scalar")
+  batss.check.design(N, prob0, which, length(hr))
   if (!is.null(n.max) && (any(n.max <= 0) || length(n.max)!=length(prob0)))
     stop("vector of maximum sample sizes must be positive and the same length as 'prob0'")
-  if (length(which)>length(hr))
-    stop("number of targets greater than number of parameters")
-  if ((!is.null(RAR) && !(is.function(RAR))) ||
-      (!is.null(eff.arm) && !(is.function(eff.arm))) || (!is.null(eff.trial) && !(is.function(eff.trial))) ||
-      (!is.null(fut.arm) && !(is.function(fut.arm))) || (!is.null(fut.trial) && !(is.function(fut.trial))))
-    stop("'RAR', 'eff.arm', 'eff.trial', 'fut.arm', 'fut.trial' must be functions or NULL")
   if (!is.null(interim$event)) {
       if (is.null(interim$event.type)){
         stop("'event.type' must be specified if interim based on events")
@@ -125,23 +109,12 @@ batss.surv = function(
   #warnings
   if (is.null(interim$recruited) && is.null(interim$time) && is.null(interim$event))
     warning("no interim analyses specified")
-  if (all(prob0<0) && sum(prob0)!=1)
-    warning("sum of 'prob0' not equal to 1")
   if (!is.null(interim$event) && (interim$event.type %in% c("min","control")) && !is.null(n.max))
     warning("low intervention maximum sample sizes may lead to error as event numbers may not be reached in all (active) groups")
   
   # size per look
-  if (!is.null(interim$recruited)){
-    if(sum(!is.na(match(c("m0","m"),names(interim$recruited))))==2){
-      size_look = seq(interim$recruited$m0,N,interim$recruited$m)
-      if(any(size_look > N)) {
-        size_look <- c(size_look[size_look<N],N)
-        warning("some interim analyses are outside the maximum sample size and will be ignored")
-        }
-    }else{
-      if (any(interim$recruited > N)) warning("some interim analyses are outside the maximum sample size and will be ignored")
-      size_look = interim$recruited[interim$recruited<=N]
-    }
+  if (!is.null(interim$recruited) && is.null(interim$time) && is.null(interim$event)){
+    size_look = batss.check.interim(interim$recruited, N, delayed = TRUE)
   }
   
   message("    Initialisation") 
@@ -165,85 +138,21 @@ batss.surv = function(
                                c(paste0("n(e)=",rep(interim$event,length(prob0)-1)),"final")
                              }
                            }
-                         } else {c(paste0("n=",size_look),paste0("n=",N," (final)"))}},
+                         } else {c(if (length(size_look)>0) paste0("n=",size_look),paste0("n=",N," (final)"))}},
                        n   = if (!is.null(interim$time) | !is.null(interim$event)) rep(N,n.look) else c(size_look,N),
-                       m   = if (!is.null(interim$time) | !is.null(interim$event)) c(N,rep(0,n.look-1)) else c(size_look[1],size_look[-1]-size_look[-(n.look-1)],N-size_look[n.look-1]))
+                       m   = if (!is.null(interim$time) | !is.null(interim$event)) c(N,rep(0,n.look-1)) else diff(c(0,size_look,N)))
 
   # generate predictors
-  env0 = new.env()
-  n.var  = length(labels(terms(model)))
-  id.var = names(var)
-  assign("m", ifelse(!is.null(interim$time),N,id.look$m[1]), envir = env0)
-  assign("prob",prob0,envir = env0)
-  assign("var.control", var.control, envir = env0)
-  
-  covar <- vector("list",length(var))
-  for (ii in 1:length(var)) {
-    tmp_nam <- names(var)[ii]
-    args_ <- plyr::.(n=n,m=m,prob=prob)
-    if (tmp_nam %in% names(var.control)) args_ <- c(args_, var.control[[tmp_nam]])
-    covar[[ii]] <- R.utils::doCall(var[[ii]], envir = env0, args = args_)   #call functions directly
-    if (is.matrix(covar[[ii]])) colnames(covar[[ii]]) <- paste0(tmp_nam,1:dim(covar[[ii]])[2])
-  }
-  
-  if (any(sapply(covar,is.matrix))) {
-    where.mat <- which(sapply(covar,is.matrix))
-    tmp_var <- covar[where.mat]
-    id.var <- names(var)[1]
-    for (ii in 1:length(covar)) {
-      if (ii %in% (where.mat)) {
-        id.var <- c(id.var,colnames(covar[[ii]]))
-      } else {
-        id.var <- c(id.var,names(var[ii]))
-      }
-    }
-  }
-  
-  m0     = length(covar[[1]])
-  if(length(m0)>1|m0[1]!=id.look$m[1]){stop("different predictor length")}
-  
-  data   = as.data.frame(matrix(NA,m0,n.var+2,
-                                dimnames=list(paste0("1-",1:m0),c("time","status",id.var))))
-  pos.col <- 3
-  for (var.count in 1:length(var)){
-    if (!is.matrix(covar[[var.count]])) {
-      data[,pos.col] = covar[[var.count]]
-      pos.col <- pos.col+1
-    } else {
-      for (jj in 1:dim(covar[[var.count]])[2]) {
-        data[,pos.col] = covar[[var.count]][,jj]
-        pos.col <- pos.col+1
-      }
-    }
-  }
+  varw   = batss.setup.var(model, var, var.control, prob0, m = ifelse(!is.null(interim$time),N,id.look$m[1]), n = id.look$n[1], lead = c("time","status"))
+  data   = varw$data
+  id.var = varw$id.cov
+  n.var  = length(id.var)
   
   # group
-  groupvar <- names(var)[1]
-  n.group  = nlevels(data[,groupvar])
-  id.group = data.frame(pos = 1:n.group,
-                        id = levels(data[,groupvar]),
-                        reference = levels(data[,groupvar])==levels(data[,groupvar])[1],
-                        active = TRUE,
-                        row.names = levels(data[,groupvar]))
-  
-  # define covariate name corresponding to group
-  tmp = labels(terms(model))
-  whichw = rep(FALSE,length(tmp))
-  for(pw in 1:length(tmp)){
-    if(is.factor(data[,tmp[pw]])){
-      whichw[pw] = all(!is.na(match(id.group$id,levels(data[,tmp[pw]]))))&
-        all(!is.na(match(levels(data[,tmp[pw]]),id.group$id)))
-    }
-  }
-  if(sum(whichw)==1){
-    groupvar = tmp[whichw]
-  }else{
-    if(sum(whichw)==0){
-      stop("the variable corresponding to the treatment isn't the expected factor")
-    }else{
-      stop("2 factors share the same levels")
-    }
-  }
+  groupw   = batss.setup.group(data, model, names(var)[1])
+  id.group = groupw$id.group
+  n.group  = groupw$n.group
+  groupvar = groupw$groupvar
   # look
   id.look = cbind(id.look,
                   matrix(NA,n.look,n.group,dimnames=list(id.look$id,id.group$id)),
@@ -259,74 +168,16 @@ batss.surv = function(
   if(ncol(X)!=length(hr)){stop("length of 'hr' not compatible with X matrix")}
   names(hr) = colnames(X)
   # targets (only defined once)
-  n.target  = length(which)
-  if(length(alternative)==1){alternative=rep(alternative,n.target)
-  }else{if(length(alternative)!=n.target){stop("length(alternative)!=n.target")}}
-  id.target = data.frame(pos = NA,
-                         id  = colnames(X)[which],
-                         alternative = alternative,
-                         group = NA, active = TRUE,
-                         look = NA, efficacy = NA, futility = NA,
-                         low = NA, mid = NA, high = NA,
-                         row.names =  colnames(X)[which])
-  id.target$group = sapply(id.target$id,function(x){
-    levels(data[,groupvar])[which(sapply(split(X[,x]!=0,data[,groupvar]),any))]
-  })
-  id.target = id.target[order(match(id.target$group, id.group$id)),]
-  id.target$pos = 1:n.target
+  targetw   = batss.setup.target(X, data, groupvar, id.group, which, alternative)
+  id.target = targetw$id.target
+  n.target  = targetw$n.target
   
-  # # delta vector(s)
-  # mw = c(match("delta",names(eff.arm.control)),
-  #        match("delta",names(fut.arm.control)))
-  # none
-  if(identical(delta.fut,delta.eff)){
-    twodelta = FALSE
-    if (length(delta.eff)==1) delta.eff = delta.fut = rep(delta.eff,n.look)
-    if (length(delta.eff)!=n.look) stop("length of delta not equal to number of looks")
-  }else{
-    # both
-    if(!(is.null(eff.arm) || is.null(fut.arm))){
-      twodelta = TRUE
-      # efficacy
-      if(length(delta.eff)==1){
-        delta.eff = rep(delta.eff,n.look)
-      }else{if(length(delta.eff)!=n.look){
-        stop("length of delta not equal to number of looks")
-      }}
-      # futility
-      if(length(delta.fut)==1){
-        delta.fut = rep(delta.fut,n.look)
-      }else{if(length(delta.fut)!=n.look){
-        stop("length of delta not equal to number of looks")
-      }}
-      # one
-    }else{
-      twodelta = FALSE
-      # unique
-      #tmp = par[[mw[!is.na(mw)]]]
-      tmp <- if (is.null(fut.arm)) delta.eff else delta.fut
-      if(length(tmp)==1){
-        tmp = rep(tmp,n.look)
-      }else{if(length(tmp)!=n.look){
-        stop("length of delta not equal to number of looks")
-      }}
-      # assign
-      delta.eff = delta.fut = tmp
-    }
-  }
-  
-  if (length(delta.RAR==1)) delta.RAR = rep(delta.RAR,n.look)
-  if (length(delta.RAR)!=n.look) stop("length of delta.RAR not equal to number of looks")
-  
-  # trial stopping rules
-  if(is.null(eff.trial) && !is.null(eff.arm)){
-    eff.trial = function(eff.target){all(eff.target)}             #use function directly
-    #---
-  }
-  if(is.null(fut.trial) && !is.null(fut.arm)){
-    fut.trial = function(fut.target){all(fut.target)}             #use function directly
-    #---
-  }
+  # delta vector(s)
+  deltaw    = batss.check.delta(delta.eff, delta.fut, delta.RAR, eff.arm, fut.arm, n.look)
+  delta.eff = deltaw$delta.eff
+  delta.fut = deltaw$delta.fut
+  delta.RAR = deltaw$delta.RAR
+  twodelta  = deltaw$twodelta
   
   # seeds
   if(length(R)==1){id.seed=1:R}else{id.seed=R}

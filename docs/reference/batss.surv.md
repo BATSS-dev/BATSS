@@ -176,16 +176,19 @@ batss.surv(
 - interim:
 
   A list of parameters related to interim analyses. Possible list items
-  include, '`recruited`' a vector of integers indicating the number of
-  recruited participants at each look, last excluded, in increasing
-  order, '`time`' a vector of integers indicating the time points of
-  interim analyses, and '`event`' a vector of integers indicating the
-  number of events. '`event.type`' is a character string describing the
-  groups that are counted towards the numbers in '`event`' with options
-  options '`all`', counting all events,'`control`', counting events in
-  the control group only, '`cplusone`', counting the control plus
-  treatments individually (this will result in different time points for
-  the interims of the treatment groups), and '`min`', counting the last
+  include, '`recruited`' a vector of distinct positive integers
+  indicating the number of recruited participants at each look, the
+  final analysis excluded (alternatively,
+  `recruited = list(m0 = , m = )` sets looks at `m0`, `m0 + m`,
+  `m0 + 2m`, ... up to `N`, with `m0` and `m` positive integers),
+  '`time`' a vector of integers indicating the time points of interim
+  analyses, and '`event`' a vector of integers indicating the number of
+  events. '`event.type`' is a character string describing the groups
+  that are counted towards the numbers in '`event`' with options options
+  '`all`', counting all events,'`control`', counting events in the
+  control group only, '`cplusone`', counting the control plus treatments
+  individually (this will result in different time points for the
+  interims of the treatment groups), and '`min`', counting the last
   group to reach the threshold. See details for explanations and
   combinations.
 

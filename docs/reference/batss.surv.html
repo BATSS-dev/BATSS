@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BATSS</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -179,7 +179,7 @@
 
 
 <dt id="arg-interim">interim<a class="anchor" aria-label="anchor" href="#arg-interim"></a></dt>
-<dd><p>A list of parameters related to interim analyses. Possible list items include, '<code>recruited</code>' a vector of integers indicating the number of recruited participants at each look, last excluded, in increasing order, '<code>time</code>' a vector of integers indicating the time points of interim analyses, and '<code>event</code>' a vector of integers indicating the number of events. '<code>event.type</code>' is a character string describing the groups that are counted towards the numbers in '<code>event</code>' with options options '<code>all</code>', counting all events,'<code>control</code>', counting events in the control group only, '<code>cplusone</code>', counting the control plus treatments individually (this will result in different time points for the interims of the treatment groups), and '<code>min</code>', counting the last group to reach the threshold. See details for explanations and combinations.</p></dd>
+<dd><p>A list of parameters related to interim analyses. Possible list items include, '<code>recruited</code>' a vector of distinct positive integers indicating the number of recruited participants at each look, the final analysis excluded (alternatively, <code>recruited = list(m0 = , m = )</code> sets looks at <code>m0</code>, <code>m0 + m</code>, <code>m0 + 2m</code>, ... up to <code>N</code>, with <code>m0</code> and <code>m</code> positive integers), '<code>time</code>' a vector of integers indicating the time points of interim analyses, and '<code>event</code>' a vector of integers indicating the number of events. '<code>event.type</code>' is a character string describing the groups that are counted towards the numbers in '<code>event</code>' with options options '<code>all</code>', counting all events,'<code>control</code>', counting events in the control group only, '<code>cplusone</code>', counting the control plus treatments individually (this will result in different time points for the interims of the treatment groups), and '<code>min</code>', counting the last group to reach the threshold. See details for explanations and combinations.</p></dd>
 
 
 <dt id="arg-t-max">t.max<a class="anchor" aria-label="anchor" href="#arg-t-max"></a></dt>

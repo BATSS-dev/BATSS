@@ -20,13 +20,13 @@
 
 Couturier D, Puhr R, Jiang A, Heritier S, Jaki T, Ryan L (2026). *BATSS:
 Bayesian Adaptive Trial Simulator Software (BATSS) for Generalised
-Linear Models*. R package version 2.1.1,
+Linear Models*. R package version 2.1.2,
 <https://batss-dev.github.io/BATSS/>.
 
     @Manual{,
       title = {BATSS: Bayesian Adaptive Trial Simulator Software (BATSS) for Generalised Linear Models},
       author = {Dominique-Laurent Couturier and Rainer Puhr and Arlene Jiang and Stephane Heritier and Thomas Jaki and Liz Ryan},
       year = {2026},
-      note = {R package version 2.1.1},
+      note = {R package version 2.1.2},
       url = {https://batss-dev.github.io/BATSS/},
     }

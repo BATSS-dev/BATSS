@@ -128,11 +128,13 @@ batss.glm(
 - interim:
 
   A list of parameters related to interim analyses. Currently, only
-  '`recruited`' is available. It consists in a vector of integers
-  indicating the number of completed observations at each look, last
-  excluded, in increasing order. Setting `interim = NA` specifies a
-  fixed (non-adaptive) design with a single look at the maximum sample
-  size `N`.
+  '`recruited`' is available. It consists in a vector of distinct
+  positive integers indicating the number of completed observations at
+  each look, final analysis excluded. Alternatively,
+  `recruited = list(m0 = , m = )` sets looks at `m0`, `m0 + m`,
+  `m0 + 2m`, ... below `N` (positive integers). Setting `interim = NA`
+  specifies a fixed (non-adaptive) design with a single look at the
+  maximum sample size `N`.
 
 - prob0:
 

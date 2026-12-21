@@ -37,7 +37,7 @@ summary.batss = function(object, extended=NULL, ...){
   if (object$par$H0) {
     
     # sample size
-    res$H0$sample.sizes <- object$H0$sample[,1:ifelse(object$type=="surv",(sum(object$hr$target)+1),sum(object$beta$target))]
+    res$H0$sample.sizes <- object$H0$sample[,1:nrow(object$par$group)]
     
     if (object$type=="surv") {
       # events
@@ -79,7 +79,7 @@ summary.batss = function(object, extended=NULL, ...){
       cum.fut[tmp.length+2,i] <- mean(apply(object$H0$estimate[,"type",,drop=FALSE]==2&(object$H0$estimate[,"look",,drop=FALSE]<=i),3,all)>0)
     }
     rownames(cum.eff) <- rownames(cum.fut) <- c(object$H0$efficacy$par$group,"At least one","All")
-    colnames(cum.eff) <- colnames(cum.fut) <- c(paste("Look", 1:(dim(object$look)[1]-1)), "   Final")
+    colnames(cum.eff) <- colnames(cum.fut) <- c(if(dim(object$look)[1]>1){paste("Look", 1:(dim(object$look)[1]-1))}, "   Final")
     res$H0$cum.eff <- cum.eff
     res$H0$cum.fut <- cum.fut
 
@@ -168,7 +168,7 @@ summary.batss = function(object, extended=NULL, ...){
   
   if(object$par$H1){
     #sample size
-    res$H1$sample.sizes <- object$H1$sample[,1:ifelse(object$type=="surv",(sum(object$hr$target)+1),sum(object$beta$target))]
+    res$H1$sample.sizes <- object$H1$sample[,1:nrow(object$par$group)]
     
     if (object$type=="surv") {
       # events
@@ -210,7 +210,7 @@ summary.batss = function(object, extended=NULL, ...){
       cum.fut[tmp.length+2,i] <- mean(apply(object$H1$estimate[,"type",,drop=FALSE]==2&(object$H1$estimate[,"look",,drop=FALSE]<=i),3,all)>0)
     }
     rownames(cum.eff) <- rownames(cum.fut) <- c(object$H1$efficacy$par$group,"At least one","All")
-    colnames(cum.eff) <- colnames(cum.fut) <- c(paste("look", 1:(dim(object$look)[1]-1)), "   Final")
+    colnames(cum.eff) <- colnames(cum.fut) <- c(if(dim(object$look)[1]>1){paste("Look", 1:(dim(object$look)[1]-1))}, "   Final")
     res$H1$cum.eff <- cum.eff
     res$H1$cum.fut <- cum.fut
     
@@ -308,10 +308,10 @@ summary.batss = function(object, extended=NULL, ...){
 #' @export 
 print.summary.batss = function(x, ...){
   # common part
-  if(!is.null(x$par$RAR)){
+  if(x$type=="surv" || nrow(x$sample)>1){
     cli_h1("Bayesian Adaptive Design with Laplace Approx.")
   }else{
-    cli_h1("MAMS with Laplace Approx.")
+    cli_h1("Bayesian Fixed Design with Laplace Approx.")
   }
   cat("  (",length(x$par$seed)," Monte Carlo samples)\n",sep="")
   cli_h3("Variables:")
@@ -320,7 +320,7 @@ print.summary.batss = function(x, ...){
   }
   if(!is.null(x$par$RAR)){
     cli_h3("Group randomisation:")
-    cat("  *",x$call$RAR,"\n")
+    cat("  *",format(x$call$RAR),"\n")
   }
   if(!(is.null(x$par$eff.arm) && is.null(x$par$fut.arm))){
     cli_h3("Decision rules:")
@@ -384,7 +384,7 @@ print.summary.batss = function(x, ...){
       cli_h3("Scenarios:\n")
       print(x$H0$scenario,row.names=FALSE)
       cat(" where 0 = no stop, 1 = efficacy stop, 2 = futility stop\n")
-      if(any(x$H0$scenario[,x$H0$target$par$id]==3)){
+      if(any(x$H0$scenario[,x$H0$target$id[-nrow(x$H0$target)+c(0:1)]]==3)){
         cat(",\n       3 = simultaneous efficacy and futility stops")
       }else{cat("\n")}
     }
@@ -434,7 +434,7 @@ print.summary.batss = function(x, ...){
       cli_h3("Scenarios:\n")
       print(x$H1$scenario,row.names=FALSE)
       cat(" where 0 = no stop, 1 = efficacy stop, 2 = futility stop")
-      if(any(x$H1$scenario[,x$H1$target$par$id]==3)){
+      if(any(x$H1$scenario[,x$H1$target$id[-nrow(x$H1$target)+c(0:1)]]==3)){
         cat(",\n       3 = simultaneous efficacy and futility stops")
       }else{cat("\n")}
     }

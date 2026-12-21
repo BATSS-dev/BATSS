@@ -186,10 +186,6 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
     #---
     #cat("B")
     # prepare
-    posterior.fun = function(inf,fit,delta){
-        prob = INLA::inla.pmarginal(delta, fit$marginals.fixed[[unlist(inf[1])]])
-        ifelse(inf[2]=="greater",1-prob,prob)
-    }    
     mx.posterior_eff.lt = mx.posterior_fut.lt = matrix(NA,nrow=n.look,ncol=n.target,dimnames=list(id.look$id,id.target$id))
     if (!is.null(RAR))  mx.posterior_RAR.lt = mx.posterior_eff.lt
     mx.futility.lt = mx.efficacy.lt = matrix(FALSE,nrow=n.look,ncol=n.target,
@@ -253,7 +249,7 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
         aw = id.target$active
         if (!is.null(eff.arm) && !nofit) {
           mx.posterior_eff.lt[lw,aw] = apply(id.target[aw,c("id","alternative"),drop=FALSE],1,
-                                           posterior.fun,fit=fit,delta=delta.eff[lw]) 
+                                           batss.trial.posterior,fit=fit,delta=delta.eff[lw]) 
         } else {
           mx.posterior_eff.lt[lw,aw] = NA
         }
@@ -261,7 +257,7 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
             mx.posterior_fut.lt[lw,aw] = NA
         } else if (twodelta || (is.null(eff.arm) && !is.null(fut.arm))){
             mx.posterior_fut.lt[lw,aw] = apply(id.target[aw,c("id","alternative"),drop=FALSE],1,
-                                               posterior.fun,fit=fit,delta=delta.fut[lw])               
+                                               batss.trial.posterior,fit=fit,delta=delta.fut[lw])               
         }else{
             if (!is.null(fut.arm)) {
               mx.posterior_fut.lt[lw,aw] = mx.posterior_eff.lt[lw,aw]   
@@ -271,7 +267,7 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
         }
         if (!is.null(RAR) && !nofit) {
           mx.posterior_RAR.lt[lw,aw] = apply(id.target[aw,c("id","alternative"),drop=FALSE],1,
-                                             posterior.fun,fit=fit,delta=delta.RAR[lw])
+                                             batss.trial.posterior,fit=fit,delta=delta.RAR[lw])
         }
         
         #cat("F")           

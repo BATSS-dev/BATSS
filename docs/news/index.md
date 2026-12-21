@@ -1,5 +1,20 @@
 # Changelog
 
+## Version 2.1.2
+
+- More extensive argument checks, now shared by `batss.glm` and
+  `batss.surv` (e.g., on `interim$recruited`, `N`, `prob0`, `which` and
+  `alternative`), with clearer error messages
+- Fixes to minor bugs in `batss.glm` and `batss.surv`, including:
+  - `eff.trial.control` and `fut.trial.control` passed to the
+    trial-level rules in `batss.surv`
+  - vector `delta.RAR` accepted in `batss.surv`
+  - every look below `N` kept with `recruited = list(m0 = , m = )` in
+    `batss.glm`
+  - `summary` and `plot` work for fixed designs
+- `batss.surv`: the `var` functions receive `n`
+- Minor updates in the documentation
+
 ## Version 2.1.1
 
 - Minor updates in the documentation

@@ -19,7 +19,7 @@ batss.combine = function(paths, force=FALSE){# paths
             if(length(loaded)>1){
                 class.obj = rep(NA,length(loaded))
                 for(oww in 1:length(loaded)){
-                    class.obj[oww] = class(get(loaded[oww]))=="batss"
+                    class.obj[oww] = inherits(get(loaded[oww]),"batss")
                 }
                 loaded = loaded[class.obj][1]
             }

@@ -1,3 +1,7 @@
+## Version 2.1.1
+
+-  Minor updates in the documentation
+
 ## Version 2.1.0
 
 -   Ordinal outcomes in `batss.glm` (contributed by Arlene Jiang, 
@@ -24,6 +28,7 @@
     variable of `model` has a generating function in `var` now works
 -   Fix to `batss.combine` for designs with a single target 
     parameter
+-   Minor updates in the documentation
 
 ## Version 2.0.6
 

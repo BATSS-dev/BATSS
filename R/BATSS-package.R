@@ -1,6 +1,5 @@
-#' BATSS
-#'
-#' @name BATSS
+#' @keywords internal
+#' @aliases BATSS
 #' @import plyr
 #' @import R.utils
 #' @import parallel
@@ -17,4 +16,4 @@
 #' @importFrom plyr is.formula
 #' @importFrom cli cli_h1 cli_h2 cli_h3
 #' @importFrom utils packageVersion
-NULL
+"_PACKAGE"

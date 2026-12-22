@@ -195,7 +195,7 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
     #cat("C")    
     
     dots <- rlang::dots_list(...,.named=TRUE) # dots=NULL
-    if ("control.family" %in% names(dots)) {
+    if ("control.family" %in% names(dots) && is.null(dots$control.family$control.link)) {
       dots$control.family <- c(dots$control.family,list(control.link=list(model=link)))
     }
     
@@ -276,7 +276,7 @@ batss.trial = function(int,data,model,link,family,beta,prob0,
             if(aw[tw] && !nofit){
                 # efficacy
                 assign("posterior",mx.posterior_eff.lt[lw,tw], envir = env)
-                    # assign("target",names(id.look[lw,names(temp)])==id.target[tw,"group"],envir = env)
+                    assign("target",names(id.look[lw,names(temp)])==id.target[tw,"group"],envir = env)
                 if (is.null(eff.arm) || is.na(delta.eff[lw])) {
                     mx.efficacy.lt[lw,tw] = FALSE
                   } else {

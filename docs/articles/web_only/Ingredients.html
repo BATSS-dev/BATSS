@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../../index.html">BATSS</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,12 +77,14 @@
 
     
     
-<p>At each look, the function <code>batss.glm</code> defines a number of
-<em>ingredients</em> or derived quantities which can be used as inputs
-to the user-defined functions specified in arguments
-<code>eff.arm</code>, <code>fut.arm</code>, <code>eff.trial</code>,
-<code>fut.trial</code>, and <code>RAR</code> to perform adaptations.
-This document describes each <em>ingredient</em>.</p>
+<p>At each look, the functions <code>batss.glm</code> and
+<code>batss.surv</code> define a number of <em>ingredients</em> or
+derived quantities which can be used as inputs to the user-defined
+functions specified in arguments <code>eff.arm</code>,
+<code>fut.arm</code>, <code>eff.trial</code>, <code>fut.trial</code>,
+and <code>RAR</code> to perform adaptations. This document describes
+each <em>ingredient</em>. The last section lists the additional
+<em>ingredients</em> defined by <code>batss.surv</code>.</p>
 <!-- * provides the values of each *ingredient* for the second look of the Monte Carlo trial generated with seed 3 in the second example of the `batss.glm` function. -->
 <div class="section level2">
 <h2 id="n">
@@ -196,6 +198,21 @@ position 1 in <code>'prob0'</code>.</p></li>
 </ul>
 </div>
 <div class="section level2">
+<h2 id="target">
+<code>target</code><a class="anchor" aria-label="anchor" href="#target"></a>
+</h2>
+<ul>
+<li><p><strong>object type</strong>: a vector of the same length and
+order as <code>'prob0'</code>.</p></li>
+<li><p><strong>description</strong>: <code>target</code> indicates the
+group corresponding to the target parameter under evaluation
+(<code>TRUE</code>). It is available in the functions specified in
+<code>eff.arm</code> and <code>fut.arm</code>, which are evaluated for
+each target parameter in turn. For example, <code>n[target]</code> gives
+the number of participants in that group.</p></li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="prob">
 <code>prob</code><a class="anchor" aria-label="anchor" href="#prob"></a>
 </h2>
@@ -235,6 +252,62 @@ parameters)</p></li>
 if futility was declared for each target parameter at the stage of
 interest or before.</p></li>
 </ul>
+</div>
+<div class="section level2">
+<h2 id="additional-ingredients-in-batss-surv">Additional <em>ingredients</em> in <code>batss.surv</code><a class="anchor" aria-label="anchor" href="#additional-ingredients-in-batss-surv"></a>
+</h2>
+<div class="section level3">
+<h3 id="n-ev">
+<code>n.ev</code><a class="anchor" aria-label="anchor" href="#n-ev"></a>
+</h3>
+<ul>
+<li><p><strong>object type</strong>: a vector of integers of the same
+length and order as argument <code>prob0</code>.</p></li>
+<li><p><strong>description</strong>: <code>n.ev</code> provides the
+number of events observed in each treatment arm (control included) at
+the look of interest. It is available in the functions specified in
+<code>eff.arm</code>, <code>fut.arm</code> and
+<code>RAR</code>.</p></li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="curr-look">
+<code>curr.look</code><a class="anchor" aria-label="anchor" href="#curr-look"></a>
+</h3>
+<ul>
+<li><p><strong>object type</strong>: an integer scalar.</p></li>
+<li><p><strong>description</strong>: <code>curr.look</code> is the
+position of the look of interest. It is available in the functions
+specified in <code>eff.arm</code> and <code>fut.arm</code>.</p></li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="n-look">
+<code>n.look</code><a class="anchor" aria-label="anchor" href="#n-look"></a>
+</h3>
+<ul>
+<li><p><strong>object type</strong>: an integer scalar.</p></li>
+<li><p><strong>description</strong>: <code>n.look</code> is the total
+number of looks of the design, final analysis included. It is available
+in the functions specified in <code>eff.arm</code> and
+<code>fut.arm</code>, and allows, together with <code>curr.look</code>,
+rules that depend on the look (e.g., different thresholds at the final
+analysis).</p></li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="event-max">
+<code>event.max</code><a class="anchor" aria-label="anchor" href="#event-max"></a>
+</h3>
+<ul>
+<li><p><strong>object type</strong>: an integer scalar, or
+<code>NULL</code>.</p></li>
+<li><p><strong>description</strong>: <code>event.max</code> corresponds
+to argument <code>event.max</code> of <code>batss.surv</code>
+(<code>NULL</code> when not specified). It is available in the functions
+specified in <code>eff.arm</code> and <code>fut.arm</code>.</p></li>
+</ul>
+</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

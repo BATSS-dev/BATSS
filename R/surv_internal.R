@@ -371,8 +371,6 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
     
     assign("n",temp, envir = env)
     assign("ref",id.group$reference[id.group$active], envir = env)
-    assign("interim$time",interim$time, envir = env)
-    assign("interim$event",interim$event, envir = env)
     
     #cat("D")
     
@@ -717,7 +715,7 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
           assign("active",id.group$active, envir = env)
           #prob = .eval(RAR,envir=env)
           assign("n",unlist(id.look[lw, id.group$id]),envir = env)                                         #assign ingredients to environment 'env'
-          assign("n.ev",id.look[lw,paste0("ev(",id.group$id,")")],envir = env) 
+          assign("n.ev",unlist(id.look[lw,paste0("ev(",id.group$id,")")]),envir = env) 
           assign("ref",id.group$reference,envir = env)
           assign("N",id.look$n[n.look],envir = env)
           assign("RAR.control", RAR.control, envir = env)
@@ -790,7 +788,7 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
                 surv.control_$tde <- NULL
                 surv.control_$tdefunction <- NULL
               } else {
-                surv.control_$tde[which(!is.element(names(surv.control_$tde),names(tmp_betas)))] <- NULL
+                surv.control_$tde <- surv.control_$tde[is.element(names(surv.control_$tde),names(tmp_betas))]
               }
             }
           }
@@ -858,7 +856,6 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
                   assign("n", id.look[lw + 1, "n"], envir = env)
                   assign("m",id.look[lw + 1, "n"]-cutoff, envir = env)
                   assign("prob",prob_, envir = env)
-                  set.seed(lw + (n.look + 1) * int)
                   assign("var.control", var.control , envir = env)
                   assign("surv.control",surv.control , envir = env)
                   assign("N", id.look$n[n.look], envir = env)
@@ -915,7 +912,7 @@ batss.surv.trial = function(int,data,model,family,hr,prob0,n.max,
                         surv.control_$tde <- NULL
                         surv.control_$tdefunction <- NULL
                       } else {
-                        surv.control_$tde[which(!is.element(names(surv.control_$tde),names(tmp_betas)))] <- NULL
+                        surv.control_$tde <- surv.control_$tde[is.element(names(surv.control_$tde),names(tmp_betas))]
                       }
                     }
                   }

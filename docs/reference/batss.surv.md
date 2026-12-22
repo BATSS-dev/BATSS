@@ -164,10 +164,14 @@ batss.surv(
 
 - RAR:
 
-  A character string indicating the how the response-adaptive randomised
-  probabilities corresponding to each group, reference group included,
-  are defined. If RAR=NULL, equal probabilities of being attributed to
-  each (active) group are used. Check ?BATS::prob.fun for examples.
+  A function defining the response-adaptive randomisation probabilities
+  of each group - reference group included - with the same group names
+  and ordering as used in '`prob0`'. Arguments of this function will
+  typically consider 'BATSS' ingredients. Check
+  [RAR.trippa](RAR.trippa.md) and [RAR.optimal](RAR.optimal.md) for
+  examples. If `RAR = NULL` (default), the probabilities/ratios
+  indicated under `prob0` will be used throughout (fixed allocation
+  probabilities).
 
 - RAR.control:
 
@@ -343,8 +347,9 @@ batss.surv(
 The function batss.surv returns an S3 object of class 'batss' with
 available print/summary/plot functions
 
-- beta - A data frame providing information related to the beta
-  parameter vector, like parameter names and values, for example.
+- hr - A data frame providing information related to the hazard ratios,
+  like parameter names, whether each is a target and the hazard ratio
+  values under H0 and H1, for example.
 
 - look - A data frame providing information related to looks, like
   sample size of a given interim (m) and cumulative sample size at a

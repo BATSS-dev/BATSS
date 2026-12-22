@@ -16,7 +16,7 @@
 #' @param accr.type One of 'random' or 'fixed', the former will draw entry times from the distribution defined in '`accr`', adding the resulting times results in a random study duration. Setting this parameter to 'fixed' will allow setting a fixed study length and '`accr`' will be used to describe the distribution within the interval from '`0`' to study duration.
 #' @param R a vector of natural numbers to be used as seeds (check \link[base]{set.seed}) for the different Monte Carlo trials (the vector length will thus correspond to the number of Monte Carlo trials). When `R` is a scalar, seeds `1` to `R` are used, where `R` corresponds to the number of Monte Carlo trials. 
 #' @param alternative A vector of strings providing the one-sided direction of the alternative hypothesis corresponding to each target parameter indicated under '`which`' (in the same order). Possibilities are 'greater' or 'less'. If the vector is of length 1, the same direction will be used for all target parameter tests.
-#' @param RAR A character string indicating the how the response-adaptive randomised probabilities corresponding to each group, reference group included, are defined. If RAR=NULL, equal probabilities of being attributed to each (active) group are used. Check ?BATS::prob.fun for examples.
+#' @param RAR A function defining the response-adaptive randomisation probabilities of each group - reference group included - with the same group names and ordering as used in '`prob0`'. Arguments of this function will typically consider 'BATSS' ingredients. Check [RAR.trippa] and [RAR.optimal] for examples. If `RAR = NULL` (default), the probabilities/ratios indicated under `prob0` will be used throughout (fixed allocation probabilities).
 #' @param RAR.control An optional list of control parameters the function in 'RAR'.
 #' @param N A scalar indicating the total sample size.
 #' @param n.max A vector indicating the maximum sample size per arm, if a scalar is given the same size will be used for all arms.
@@ -43,7 +43,7 @@
 #' @param ... Additional arguments to control fitting in \link[INLA]{inla}.
 #' @returns The function [batss.surv] returns an S3 object of class 'batss' with available print/summary/plot functions
 #' \itemize{
-#'   \item beta - A data frame providing information related to the beta parameter vector, like parameter names and values, for example.
+#'   \item hr - A data frame providing information related to the hazard ratios, like parameter names, whether each is a target and the hazard ratio values under H0 and H1, for example.
 #'   \item look - A data frame providing information related to looks, like sample size of a given interim (m) and cumulative sample size at a given interim (n), for example.
 #'   \item par - A list providing different information, like the used seeds (seed) and the groups (group), for example.
 #'   \item H1 - A list providing trial results under the alternative, like the estimates per target parameter when the corresponding arm was stopped (estimate), the efficacy and futility probabilites per target parameter and overall (target, efficacy and futility), the sample size per group and trial (sample), the probabilities associated to each combination of efficacy and futility per group (scenario), the detailed results per trial (trial), for example.
@@ -51,7 +51,6 @@
 #'   \item call - The matched call.
 #'   \item type - The type of 'BATSS' analysis, i.e. '`surv`'
 #' }
-#' @export
 #' @seealso [summary.batss] and [plot.batss] for detailed summaries and plots, and [batss.combine] to combine different evaluations of [batss.surv] considering the same trial design but different sets of seeds (useful for cluster computation). 
 #' @examples
 #' # Example 1: TBC
@@ -96,6 +95,7 @@ batss.surv = function(
   if (!is.null(interim$event) && any(interim$event < 0))
     stop("negative interim event numbers not allowed")
   batss.check.design(N, prob0, which, length(hr))
+  if (!is.null(n.max) && length(n.max)==1) n.max <- rep(n.max, length(prob0))
   if (!is.null(n.max) && (any(n.max <= 0) || length(n.max)!=length(prob0)))
     stop("vector of maximum sample sizes must be positive and the same length as 'prob0'")
   if (!is.null(interim$event)) {
@@ -168,7 +168,7 @@ batss.surv = function(
   if(ncol(X)!=length(hr)){stop("length of 'hr' not compatible with X matrix")}
   names(hr) = colnames(X)
   # targets (only defined once)
-  targetw   = batss.setup.target(X, data, groupvar, id.group, which, alternative)
+  targetw   = batss.setup.target(X, data, model, groupvar, id.group, which, alternative)
   id.target = targetw$id.target
   n.target  = targetw$n.target
   
@@ -234,10 +234,10 @@ batss.surv = function(
         # windows without forking
       }else{
         cl = parallel::makeCluster(getOption("cl.cores", mc.cores))
-        parallel::clusterEvalQ(cl, c(library(INLA),library(foreach)))
+        parallel::clusterEvalQ(cl, c(library(INLA)))
         #parallel::clusterExport(cl, transfer, envir = .GlobalEnv)
         #parallel::clusterExport(cl, varlist=c(".expit"), envir = environment())
-        trial_r = parallel::parLapply(cl=cl,id.seed,batss.surv.trial,
+        trial_r = tryCatch(parallel::parLapply(cl=cl,id.seed,batss.surv.trial,
                                       data=data,model=model,family=family,hr=hr,
                                       RAR=RAR,RAR.control=RAR.control,twodelta=twodelta,delta.eff=delta.eff,delta.fut=delta.fut,delta.RAR=delta.RAR,
                                       eff.arm=eff.arm,eff.trial=eff.trial,
@@ -253,8 +253,8 @@ batss.surv = function(
                                       fup=fup,interim=interim, t.max=t.max, event.max=event.max,
                                       var=var,var.control=var.control,id.var=id.var,n.var=n.var,
                                       #linux.os=linux.os,
-                                      extended=extended,...)
-        stopCluster(cl)
+                                      extended=extended,...),
+                           finally = parallel::stopCluster(cl))
       }
     }}
     
@@ -340,10 +340,10 @@ batss.surv = function(
         # windows without forking
       }else{
         cl = parallel::makeCluster(getOption("cl.cores", mc.cores))
-        parallel::clusterEvalQ(cl, c(library(INLA),library(foreach)))
+        parallel::clusterEvalQ(cl, c(library(INLA)))
         #parallel::clusterExport(cl, transfer, envir = .GlobalEnv)
         #parallel::clusterExport(cl, c(".expit"), envir = environment())
-        trial_r = parallel::parLapply(cl=cl,id.seed,batss.surv.trial,
+        trial_r = tryCatch(parallel::parLapply(cl=cl,id.seed,batss.surv.trial,
                                       data=data,model=model,family=family,hr=hr0,
                                       RAR=RAR,RAR.control=RAR.control,twodelta=twodelta,delta.eff=delta.eff,delta.fut=delta.fut,delta.RAR=delta.RAR,
                                       eff.arm=eff.arm,eff.trial=eff.trial,
@@ -359,8 +359,8 @@ batss.surv = function(
                                       fup=fup,interim=interim, t.max=t.max, event.max=event.max,
                                       var=var,var.control=var.control,id.var=id.var,n.var=n.var,
                                       #linux.os=linux.os,
-                                      extended=extended,...)
-        stopCluster(cl)
+                                      extended=extended,...),
+                           finally = parallel::stopCluster(cl))
       }
 
     }}
@@ -405,6 +405,7 @@ batss.surv = function(
   #
   
   par = list(model=model,family=family,var=var,
+             var.control=var.control,
              eff.arm=eff.arm,eff.trial=eff.trial,
              eff.arm.control=eff.arm.control,eff.trial.control=eff.trial.control,
              fut.arm=fut.arm,fut.trial=fut.trial,

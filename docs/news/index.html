@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BATSS</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,13 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.1.3" id="version-213">Version 2.1.3<a class="anchor" aria-label="anchor" href="#version-213"></a></h2>
+<ul><li>Fixes to minor bugs detected by Gemini 4 Neon and Claude Opus 5.5 in version 2.1.2 of <code>batss.glm</code>, <code>batss.surv</code>, <code>batss.combine</code>, <code>summary.batss</code>, <code>plot.batss</code>, <code>RAR.trippa</code> and internal functions</li>
+<li>
+<code>batss.surv</code> with <code>n.max</code>: patients recruited in place of those exceeding <code>n.max</code> reused the random numbers of earlier patients of the same batch (e.g., identical event times); this changes the results of trials in which an arm reaches <code>n.max</code>
+</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.1.2" id="version-212">Version 2.1.2<a class="anchor" aria-label="anchor" href="#version-212"></a></h2>
 <ul><li>More extensive argument checks, now shared by <code>batss.glm</code> and <code>batss.surv</code> (e.g., on <code>interim$recruited</code>, <code>N</code>, <code>prob0</code>, <code>which</code> and <code>alternative</code>), with clearer error messages</li>

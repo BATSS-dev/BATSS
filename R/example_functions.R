@@ -103,7 +103,7 @@ fut.arm.simple = function(posterior,b){
 
 #' @name fut.trial.all
 #' @title trial futility stop 
-#' @description allows stopping the trial for efficacy if *all* active treatment reached futility at the look of interest or before.
+#' @description allows stopping the trial for futility if *all* target parameters reached futility at the look of interest or before.
 #' @param fut.target the 'BATSS' ingredient '`fut.target`' corresponding to a \link[base]{logical} vector of the same length as argument `which` (i.e., the number of target parameters) indicating if futility was declared for each target parameter at that stage or at a previous stage.
 #' @return [fut.trial.all] returns a logical constant.
 #' @export
@@ -130,10 +130,15 @@ RAR.trippa = function(posterior,n,N,ref,active,gamma,eta,nu){
   h = gamma*(sum(n)/N)^eta
   prob = rep(NA,g)
 
-  # reference
-  prob[1] = (exp(max(n[!ref])-n[ref])^nu)/(g-1)
-  # targets
-  prob[2:g] = (posterior^h)/(sum(posterior^h))
+  # reference (exp(nu*d) only where exp(d)^nu would overflow)
+  d = max(n[!ref])-n[ref]
+  prob[1] = (if (d < 710) {exp(d)^nu} else {exp(nu*d)})/(g-1)
+  # targets (equal split if all active posteriors are 0)
+  if (sum(posterior^h) > 0) {
+    prob[2:g] = (posterior^h)/(sum(posterior^h))
+  } else {
+    prob[2:g] = 1/(g-1)
+  }
   #
   prob
 }

@@ -28,11 +28,13 @@ batss.check.design = function(N, prob0, which, n.par){
     stop("'N' must be an integer")
   if (!is.numeric(prob0) || is.null(names(prob0)) || any(names(prob0)=="") || anyNA(prob0) || any(prob0 < 0))
     stop("'prob0' must be a named vector of non-negative values")
+  if (any(prob0 == 0))
+    stop("each group in 'prob0' must have a positive allocation (remove a group from 'prob0' to exclude it)")
   if (N < length(prob0))
     stop("'N' must be at least the number of groups in 'prob0'")
   if (length(which)>n.par)
     stop("number of targets greater than number of parameters")
-  if (all(prob0 >= 0) && all(prob0 < 1) && sum(prob0) != 1)
+  if (all(prob0 >= 0) && all(prob0 < 1) && abs(sum(prob0)-1) > sqrt(.Machine$double.eps))
     warning("sum of 'prob0' not equal to 1")
   invisible(NULL)
 }
@@ -151,8 +153,8 @@ batss.setup.var = function(model, var.gen, var.control, prob0, m, n, lead){
   if(any(!is.element(unique(all.vars(model)),c(lead,id.cov)))){
     stop("all variables in the model formula must have a generating function in the 'var' list")
   }
-  m0 = length(covar[[1]])
-  if(length(m0)>1|m0[1]!=m){stop("different predictor length")}
+  if(any(sapply(covar,NROW)!=m)){stop("each 'var' function must return 'm' values (or a matrix with 'm' rows)")}
+  m0 = m
   data <- as.data.frame(matrix(NA,m0,length(lead)+length(id.cov),
                                dimnames=list(paste0("1-",1:m0),c(lead,id.cov))))
   pos.col <- length(lead)+1
@@ -200,7 +202,7 @@ batss.setup.group = function(data, model, groupvar){
 }
 
 #' @noRd
-batss.setup.target = function(X, data, groupvar, id.group, which, alternative){
+batss.setup.target = function(X, data, model, groupvar, id.group, which, alternative){
   if (!is.numeric(which) || any(!is.element(which, 1:ncol(X))))
     stop("'which' must index parameters of the model")
   n.target  = length(which)
@@ -215,9 +217,16 @@ batss.setup.target = function(X, data, groupvar, id.group, which, alternative){
                          look = NA, efficacy = NA, futility = NA,
                          low = NA, mid = NA, high = NA,
                          row.names =  colnames(X)[which])
-  id.target$group = sapply(id.target$id,function(x){
-    levels(data[,groupvar])[which(sapply(split(X[,x]!=0,data[,groupvar]),any))]
+  # every row of 'data' with every group, so that a group absent from the initial draw is mapped too
+  datal = data[rep(1:nrow(data),nrow(id.group)),,drop=FALSE]
+  datal[,groupvar] = factor(rep(levels(data[,groupvar]),each=nrow(data)),levels=levels(data[,groupvar]))
+  Xl = model.matrix(model[-2], data = datal)
+  groupw = lapply(id.target$id,function(x){
+    levels(datal[,groupvar])[which(sapply(split(Xl[,x]!=0,datal[,groupvar]),any))]
   })
+  if (any(sapply(groupw,length)!=1))
+    stop("each target parameter in 'which' must correspond to a single non-reference group")
+  id.target$group = unlist(groupw)
   id.target = id.target[order(match(id.target$group, id.group$id)),]
   id.target$pos = 1:n.target
   list(id.target = id.target, n.target = n.target)

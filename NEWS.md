@@ -1,3 +1,15 @@
+
+## Version 2.1.3
+
+-   Fixes to minor bugs detected by Gemini 4 Neon and Claude 
+    Opus 5.5 in version 2.1.2 of `batss.glm`, `batss.surv`, 
+    `batss.combine`, `summary.batss`, `plot.batss`, `RAR.trippa` and 
+    internal functions
+-   `batss.surv` with `n.max`: patients recruited in place of those 
+    exceeding `n.max` reused the random numbers of earlier patients 
+    of the same batch (e.g., identical event times); this changes the 
+    results of trials in which an arm reaches `n.max`
+
 ## Version 2.1.2
 
 -   More extensive argument checks, now shared by `batss.glm` and

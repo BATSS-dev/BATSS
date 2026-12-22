@@ -1,10 +1,11 @@
 # Ingredients
 
-At each look, the function `batss.glm` defines a number of *ingredients*
-or derived quantities which can be used as inputs to the user-defined
-functions specified in arguments `eff.arm`, `fut.arm`, `eff.trial`,
-`fut.trial`, and `RAR` to perform adaptations. This document describes
-each *ingredient*.
+At each look, the functions `batss.glm` and `batss.surv` define a number
+of *ingredients* or derived quantities which can be used as inputs to
+the user-defined functions specified in arguments `eff.arm`, `fut.arm`,
+`eff.trial`, `fut.trial`, and `RAR` to perform adaptations. This
+document describes each *ingredient*. The last section lists the
+additional *ingredients* defined by `batss.surv`.
 
 ## `n`
 
@@ -74,6 +75,16 @@ lengths.
   (`TRUE`). It is typically the first one as the reference group is
   typically not dropped and has position 1 in `'prob0'`.
 
+## `target`
+
+- **object type**: a vector of the same length and order as `'prob0'`.
+
+- **description**: `target` indicates the group corresponding to the
+  target parameter under evaluation (`TRUE`). It is available in the
+  functions specified in `eff.arm` and `fut.arm`, which are evaluated
+  for each target parameter in turn. For example, `n[target]` gives the
+  number of participants in that group.
+
 ## `prob`
 
 - **object type**: a named numerical vector of length ‘number of active
@@ -100,3 +111,40 @@ lengths.
 
 - **description**: `fut.target` indicates if futility was declared for
   each target parameter at the stage of interest or before.
+
+## Additional *ingredients* in `batss.surv`
+
+### `n.ev`
+
+- **object type**: a vector of integers of the same length and order as
+  argument `prob0`.
+
+- **description**: `n.ev` provides the number of events observed in each
+  treatment arm (control included) at the look of interest. It is
+  available in the functions specified in `eff.arm`, `fut.arm` and
+  `RAR`.
+
+### `curr.look`
+
+- **object type**: an integer scalar.
+
+- **description**: `curr.look` is the position of the look of interest.
+  It is available in the functions specified in `eff.arm` and `fut.arm`.
+
+### `n.look`
+
+- **object type**: an integer scalar.
+
+- **description**: `n.look` is the total number of looks of the design,
+  final analysis included. It is available in the functions specified in
+  `eff.arm` and `fut.arm`, and allows, together with `curr.look`, rules
+  that depend on the look (e.g., different thresholds at the final
+  analysis).
+
+### `event.max`
+
+- **object type**: an integer scalar, or `NULL`.
+
+- **description**: `event.max` corresponds to argument `event.max` of
+  `batss.surv` (`NULL` when not specified). It is available in the
+  functions specified in `eff.arm` and `fut.arm`.

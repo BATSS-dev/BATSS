@@ -9,18 +9,24 @@
 print.batss = function(x, ...){
     cat("\n Bayesian adaptive trial Monte Carlo simulation.\n")
     if(!is.null(x$par$RAR)){
-        cat(" with response adapative randomisation (",
-            x$call$RAR,
+        cat(" with response adaptive randomisation (",
+            paste(format(x$call$RAR),collapse=" "),
             ")\n",sep="")
     }
     cat(" (",length(x$par$seed)," Monte Carlo samples)\n",sep="")
     cat("\n Variables:\n")
-    for(i in 2:length(x$call$var)){
-        cat("  *",names(x$call$var)[i],":",as.character(x$call$var)[i],"\n")
+    varw = x$call$var
+    if(is.call(varw) && identical(varw[[1]],as.name("list"))){
+        labw = as.character(varw)[-1]
+    }else{
+        labw = sapply(x$par$var,function(v){if(is.function(v)){"<function>"}else{paste(format(v),collapse=" ")}})
+    }
+    for(i in seq_along(labw)){
+        cat("  *",names(x$par$var)[i],":",labw[i],"\n")
     }
     if(!is.null(x$par$RAR)){
         cat("\n Group randomisation:\n")
-        cat("  *",x$call$RAR,"\n")
+        cat("  *",format(x$call$RAR),"\n")
     }
     if(!(is.null(x$par$eff.arm) && is.null(x$par$fut.arm))){
       cat("\n Decision rules:\n")

@@ -39,9 +39,8 @@
 #'   \item H1 - A list providing trial results under the alternative, like the estimates per target parameter when the corresponding arm was stopped (estimate), the efficacy and futility probabilites per target parameter and overall (target, efficacy and futility), the sample size per group and trial (sample), the probabilities associated to each combination of efficacy and futility per group (scenario), the detailed results per trial (trial), for example.
 #'   \item H0 - A list providing trial results under the global null hypothesis (same structure as H1).
 #'   \item call - The matched call.
-#'   \item type - The type of 'BATSS' analysis (only 'glm' is currently available).
+#'   \item type - The type of 'BATSS' analysis, i.e. '`glm`'
 #' }
-#' @export
 #' @seealso [summary.batss] and [plot.batss] for detailed summaries and plots, and [batss.combine] to combine different evaluations of [batss.glm] considering the same trial design but different sets of seeds (useful for cluster computation). 
 #' @examples
 #'\donttest{
@@ -172,7 +171,7 @@ X = model.matrix(model[-2], data = data)                               #create m
 if(ncol(X)!=length(beta)){stop("length of 'beta' not compatible with X matrix")}
 names(beta) = colnames(X)
 # targets (only defined once)
-targetw   = batss.setup.target(X, data, groupvar, id.group, which, alternative)
+targetw   = batss.setup.target(X, data, model, groupvar, id.group, which, alternative)
 id.target = targetw$id.target
 n.target  = targetw$n.target
 
@@ -233,7 +232,7 @@ if(!all(beta[which]==0)){
         parallel::clusterEvalQ(cl, c(library(INLA)))
         #parallel::clusterExport(cl, transfer, envir = .GlobalEnv)           
 #        parallel::clusterExport(cl, c(".expit"), envir = environment())           
-        trial_r = parallel::parLapply(cl=cl,id.seed,batss.trial,
+        trial_r = tryCatch(parallel::parLapply(cl=cl,id.seed,batss.trial,
                                       data=data,model=model,link=link,family=family,beta=beta,
                                       RAR=RAR,RAR.control=RAR.control,twodelta=twodelta,delta.eff=delta.eff,delta.fut=delta.fut,
                                       eff.arm=eff.arm,eff.trial=eff.trial,delta.RAR=delta.RAR,
@@ -245,8 +244,8 @@ if(!all(beta[which]==0)){
                                       id.group=id.group,n.group=n.group,groupvar=groupvar,
                                       var=var,var.control=var.control,id.var=id.var,n.var=n.var,
                                       #linux.os=linux.os,
-                                      extended = extended,...)
-        stopCluster(cl)    
+                                      extended = extended,...),
+                           finally = parallel::stopCluster(cl))
         }
     }}     
     
@@ -324,7 +323,7 @@ if(H0==TRUE | all(beta[which]==0)){
         parallel::clusterEvalQ(cl, c(library(INLA)))
         #parallel::clusterExport(cl, transfer, envir = .GlobalEnv)           
 #        parallel::clusterExport(cl, c(".expit"), envir = environment())           
-        trial_r = parallel::parLapply(cl=cl,id.seed,batss.trial,
+        trial_r = tryCatch(parallel::parLapply(cl=cl,id.seed,batss.trial,
                                       data=data,model=model,link=link,family=family,beta=beta0,
                                       RAR=RAR,RAR.control=RAR.control,twodelta=twodelta,delta.eff=delta.eff,delta.fut=delta.fut,
                                       eff.arm=eff.arm,eff.trial=eff.trial,delta.RAR=delta.RAR,
@@ -336,8 +335,8 @@ if(H0==TRUE | all(beta[which]==0)){
                                       id.group=id.group,n.group=n.group,groupvar=groupvar,
                                       var=var,var.control=var.control,id.var=id.var,n.var=n.var,
                                       #linux.os=linux.os,
-                                      extended=extended, ...)
-        stopCluster(cl)    
+                                      extended=extended, ...),
+                           finally = parallel::stopCluster(cl))
         }
     }}     
     

@@ -12,19 +12,11 @@ batss.combine = function(paths, force=FALSE){# paths
     ##
     objlist = as.list(rep(NA,length(paths)))
     for(ow in 1:length(paths)){# ow=2
-        loaded = load(paths[ow])
-        if(length(loaded)==1){
-            if(!inherits(get(loaded),"batss")){stop("loaded object not of class 'batss'")}
-        }else{
-            if(length(loaded)>1){
-                class.obj = rep(NA,length(loaded))
-                for(oww in 1:length(loaded)){
-                    class.obj[oww] = inherits(get(loaded[oww]),"batss")
-                }
-                loaded = loaded[class.obj][1]
-            }
-        }
-        objlist[[ow]]  = get(loaded)
+        envw   = new.env()
+        loaded = load(paths[ow],envir=envw)
+        loaded = loaded[vapply(loaded,function(x){inherits(get(x,envir=envw),"batss")},logical(1))]
+        if(length(loaded)==0){stop(paste0("no object of class 'batss' in '",paths[ow],"'"))}
+        objlist[[ow]] = get(loaded[1],envir=envw)
     }
     
     ##
@@ -44,7 +36,6 @@ batss.combine = function(paths, force=FALSE){# paths
     ## combine results
     ##
     out     = objlist[[1]]
-    if(is.null(out$call$extended)|(out$call$extended<1)){stop("argument 'extended' of the loaded object is NULL or equal to 0")}
     n.look  = nrow(out$look)
     # seeds
     if(length(objlist)>1){
@@ -55,6 +46,7 @@ batss.combine = function(paths, force=FALSE){# paths
     if(any(table(out$par$seed)>1)){stop("duplicated seeds")}
     # H0 and H1 trials
     Hw      = c("H0","H1")[c(objlist[[1]]$par$H0,objlist[[1]]$par$H1)]
+    if(any(sapply(objlist,function(x){is.null(x[[Hw[1]]]$trial)}))){stop("the loaded objects must be generated with argument 'extended' > 0")}
     for(hw in 1:length(Hw)){# hw=1
         n.obj   = length(objlist)
         id.target = objlist[[1]][[Hw[hw]]]$trial[[1]]$target
@@ -64,9 +56,6 @@ batss.combine = function(paths, force=FALSE){# paths
         if (objlist[[1]]$type!="surv") {
         if(length(objlist)>1){
             for(ow in 2:n.obj){
-                if(is.null(objlist[[ow]]$call$extended)|(objlist[[ow]]$call$extended<1)){
-                        stop("argument 'extended' of the loaded object is NULL or equal to 0")
-                    }            
                 estimate = abind::abind(estimate,objlist[[ow]][[Hw[hw]]]$estimate,along=3)
                 trial_r  = c(trial_r,objlist[[ow]][[Hw[hw]]]$trial)
             }
@@ -86,20 +75,13 @@ batss.combine = function(paths, force=FALSE){# paths
                         efficacy = list(par=eff.p,global=eff.g),
                         futility = list(par=fut.p,global=fut.g),
                         sample=sample,scenario=scenario)
-        if(!is.null(out$call$extended)){
-            if(out$call$extended>0){
-                out[[Hw[hw]]]$trial = trial_r
-            }       
-        }
+        out[[Hw[hw]]]$trial = trial_r
       } else {
         
         #survival - changes needed 
         
         if(length(objlist)>1){
           for(ow in 2:n.obj){
-            if(is.null(objlist[[ow]]$call$extended)|(objlist[[ow]]$call$extended<1)){
-              stop("argument 'extended' of the loaded object is NULL or equal to 0")
-            }            
             estimate = abind::abind(estimate,objlist[[ow]][[Hw[hw]]]$estimate,along=3)
             trial_r  = c(trial_r,objlist[[ow]][[Hw[hw]]]$trial)
           }
@@ -121,13 +103,8 @@ batss.combine = function(paths, force=FALSE){# paths
                         futility = list(par=fut.p,global=fut.g),
                         sample   = sample,
                         scenario = scenario)
-        if(!is.null(out$call$extended)){
-          if(out$call$extended>0){
-            out[[Hw[hw]]]$trial = trial_r
-          }       
-        
+        out[[Hw[hw]]]$trial = trial_r
         #end survival
-        }
       }
     }
     out

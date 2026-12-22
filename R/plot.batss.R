@@ -107,7 +107,7 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
     beta.col = ifelse(!is.null(beta[["col"]]),beta[["col"]],"blue")
     beta.lwd = ifelse(!is.null(beta[["lwd"]]),beta[["lwd"]],1.5)    
     beta.lty = ifelse(!is.null(beta[["lty"]]),beta[["lty"]],1)    
-    percentage     = TRUE
+    beta     = TRUE
   }else{
     if(!is.logical(beta)){
       stop("beta should be a list or a logical")
@@ -129,7 +129,7 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
   }
   ar.inf.rt4 = array(dim=c(dim(x[[hypothesis]]$sample)[1],n.targetw,4),
                      dimnames=list(1:dim(x[[hypothesis]]$sample)[1],
-                                   x[[hypothesis]]$target$id,
+                                   x[[hypothesis]]$target$par$id,
                                    c("n","est","type","last")))
   ar.inf.rt4[,,"n"]    = if (x$type=="surv") as.matrix(x[[hypothesis]]$sample[,paste0("n(",x[[hypothesis]]$target$par$group,")")]) else as.matrix(x[[hypothesis]]$sample[,x[[hypothesis]]$target$par$group])
   ar.inf.rt4[,,"est"]  = t(x[[hypothesis]]$estimate[,"mid",])
@@ -138,7 +138,16 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
   #ar.inf.rt4 = ar.inf.rt4[order(x[[3]]$seed),,]
   n.group = nrow(x$par$group)
   mx.n.rg = x[[hypothesis]]$sample[,1:n.group] 
-  if (x$type == "surv") times <- c(0,rowMeans(sapply(x[[hypothesis]]$trial,function(x) as.matrix(x$look[,c("t")]),simplify="array"),dims=2,na.rm=TRUE))
+  if (x$type == "surv") {
+    if (is.null(x[[hypothesis]]$trial)) {
+      if (any(which.plot[c(2,5)])) {
+        warning("plots 2 and 5 need the trial-level results of 'batss.surv' (argument 'extended' > 0) and are skipped")
+        which.plot[c(2,5)] = FALSE
+      }
+    } else {
+      times <- c(0,rowMeans(sapply(x[[hypothesis]]$trial,function(x) as.matrix(x$look[,c("t")]),simplify="array"),dims=2,na.rm=TRUE))
+    }
+  }
   
   ##
   ## boxplots of all sample sizes
@@ -222,7 +231,7 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
     if (x$type=="surv" && (is.null(x$par$interim$event.type) || x$par$interim$event.type!="cplusone")) {
       total.r = apply(mx.n.rg,1,sum)
       n.look = nrow(x$look)  
-      looks = apply(x[[hypothesis]]$estimate[,"look",],2,max)
+      looks = apply(x[[hypothesis]]$estimate[,"look",,drop=FALSE],3,max)
       x$look$pi.hat = 0
       x$look$pi.hat[match(names(table(looks)),as.character(1:n.look))] = table(looks)/nrow(x[[hypothesis]]$sample)*100
       
@@ -307,8 +316,7 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
     pch  = if(!any(names(mc)=="pch")){c(19,4)}else{eval(mc$pch)}        
     h    = if(!any(names(mc)=="h")){c(1)}else{eval(mc$h)}        
     pos_ticks <- pretty(c(ylim[1],as.matrix(mx.n.rg)), n=8)
-    ylim = if(!any(names(mc)=="ylim")){range(pos_ticks)}
-    lwd  = if(!any(names(mc)=="lwd")){1.25}
+    ylim = if(!any(names(mc)=="ylim")){range(pos_ticks)}else{eval(mc$ylim)}
     
     if(legend){
       layout(matrix(1:2,ncol=1),heights=c(1,legend.height))
@@ -321,13 +329,15 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
     abline(h=pos_ticks,col=gray(.85),lwd=.85,lty=2)
     axis(2,las=2,at=pos_ticks)
     axis(2,at=mean(ylim),ylab,tick=FALSE,font=font,padj=-3)        
-    axis(1,at=1:n.group,colnames(mx.n.rg),pos=0)
+    axis(1,at=1:n.group,x$par$group$id,pos=0)
     
     for(gw in 1:n.group){   # gw=1        
-      if(any(id.targetw$group==colnames(mx.n.rg)[gw])){
-        colw  = col[c(3,1,2,4)][ar.inf.rt4[,which(id.targetw$group==colnames(mx.n.rg)[gw]),"type"]+1]
+      if(any(id.targetw$group==x$par$group$id[gw])){
+        colw  = col[c(3,1,2,4)][ar.inf.rt4[,which(id.targetw$group==x$par$group$id[gw]),"type"]+1]
+        pchw  = pch[ar.inf.rt4[,which(id.targetw$group==x$par$group$id[gw]),"last"]+1]
       }else{
         colw  = col[3]
+        pchw  = pch[apply(ar.inf.rt4[,,"last",drop=FALSE]==1,1,any)+1]
       }
       violin    = violin.density(mx.n.rg[,gw], h=smooth)
       # points
@@ -335,7 +345,7 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
                         sqrt(violin$pw.freq/max(violin$pw.freq))*.15)
       epsilon.y = runif(nrow(mx.n.rg),-.25,.25)
       points(rep(gw,nrow(mx.n.rg))+epsilon.x,mx.n.rg[,gw]+epsilon.y,
-             col=colw,pch=pch)
+             col=colw,pch=pchw)
       # violin
       xx = c(-violin$sm.density, violin$sm.density[length(violin$sm.density):1])+gw
       yy = c(violin$sm.points, violin$sm.points[length(violin$sm.points):1])
@@ -405,7 +415,9 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
            col=dataw$col,ylim=ylimw,xlim=xlimw,
            main=id.targetw$id[tw],xlab="Sample size",
            ylab = "Estimates",pch=dataw$pch,cex=cex)
-      abline(h= if (x$type=="glm") id.targetw$beta[tw] else log(id.targetw$beta[tw]),col=beta.col,lty=beta.lty, lwd=beta.lwd)  
+      if(beta){
+        abline(h= if (x$type=="glm") id.targetw$beta[tw] else log(id.targetw$beta[tw]),col=beta.col,lty=beta.lty, lwd=beta.lwd)
+      }
       #if(!is.null(beta.label){
       #    text(xlimw[1]+(xlimw[2]-xlimw[1]*.05),id.targetw$beta[tw],
       #         beta.label, col=beta.col, cex=beta.cex, pos=3)
@@ -422,7 +434,7 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
       par(mar=c(0,4,0,0))
       plot(1, 1, pch = "", axes = FALSE, xlab = "", ylab = "",
            main = "", ylim = c(0,1), xlim = c(0,1))
-      if(!any(dataw$type==3)){
+      if(!any(ar.inf.rt4[,,"type"]==3)){
         if(all(nchar(col)[1:3]==9)){colw = substr(col[1:3],1,7)}else{colw=col}
         legend("top",legend=c("Efficacy","Futility","Neither"),
                col=colw,pch=15,box.lwd=NA,ncol=3,pt.cex=legend.pt,cex=legend.cex)
@@ -447,18 +459,23 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
       cex  = if(!any(names(mc)=="cex")){1}else{eval(mc$cex)}        
       ylim = if(!any(names(mc)=="ylim")){c(0,1)}else{eval(mc$ylim)}
       xlim = if(!any(names(mc)=="xlim")){c(0,max(times))*1.1}else{eval(mc$xlim)}
-      ylab = if(!any(names(mc)=="ylab")){"Frequency (%)"}else{mc$ylab}
-      xlab = if(!any(names(mc)=="xlab")){"Cumulative total sample size per look (n)"}else{mc$xlab}        
+      ylab = if(!any(names(mc)=="ylab")){""}else{mc$ylab}
+      xlab = if(!any(names(mc)=="xlab")){"Time"}else{mc$xlab}        
       font = if(!any(names(mc)=="font")){2}else{eval(mc$font)}        
       lty  = if(!any(names(mc)=="lty")){2}else{eval(mc$lty)}                
       #
-      cols.eff <- rev(RColorBrewer::brewer.pal(n.group+3,"Greens")[-c(1:3,n.group+2)])
-      cols.fut <- rev(RColorBrewer::brewer.pal(n.group+3,"OrRd")[-c(1:3,n.group+2)])
+      if (n.group<=6) {
+        cols.eff <- rev(RColorBrewer::brewer.pal(n.group+3,"Greens")[-c(1:3,n.group+2)])
+        cols.fut <- rev(RColorBrewer::brewer.pal(n.group+3,"OrRd")[-c(1:3,n.group+2)])
+      } else {
+        cols.eff <- rev(grDevices::colorRampPalette(RColorBrewer::brewer.pal(9,"Greens")[4:9])(n.group-1))
+        cols.fut <- rev(grDevices::colorRampPalette(RColorBrewer::brewer.pal(9,"OrRd")[4:9])(n.group-1))
+      }
       
       if (legend) layout(matrix(c(1,2,3,3),2,2,byrow = TRUE), heights=c(1,legend.height)) else layout(matrix(c(1,2),ncol=2))
       par(mar=c(4,4,1,0.25),omi=c(0,0,ifelse(title,0.25,0),.05)) 
       # cumulative efficacy
-      plot(times[-1],cum.eff[1,],axes=FALSE,type="n",xlab="Time",ylab="",xlim=xlim,ylim=ylim,main="Cumulative efficacy")
+      plot(times[-1],cum.eff[1,],axes=FALSE,type="n",xlab=xlab,ylab=ylab,xlim=xlim,ylim=ylim,main="Cumulative efficacy")
       axis(1,pos=0)
       axis(2,las=2,pos=0)
       abline(h=c(0.05,0.8),col="lightgrey",lty=2)
@@ -466,7 +483,7 @@ plot.batss = function(x, which=if (x$type!="surv") 1:4 else 1:5, ask=TRUE, hypot
         lines(times[-1],cum.eff[i,],type="b",col=cols.eff[i],lwd=2,lty=i)
       }
       # cumulative futility
-      plot(times[-1],cum.fut[1,],axes=FALSE,type="n",xlab="Time",xlim=xlim,ylab="",ylim=ylim,main="Cumulative futility")
+      plot(times[-1],cum.fut[1,],axes=FALSE,type="n",xlab=xlab,xlim=xlim,ylab=ylab,ylim=ylim,main="Cumulative futility")
       axis(1,pos=0)
       axis(2,las=2,pos=0)
       abline(h=0.5,col="lightgrey",lty=2)

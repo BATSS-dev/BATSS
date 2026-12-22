@@ -316,8 +316,7 @@ available print/summary/plot functions
 
 - call - The matched call.
 
-- type - The type of 'BATSS' analysis (only 'glm' is currently
-  available).
+- type - The type of 'BATSS' analysis, i.e. '`glm`'
 
 ## See also
 

@@ -30,7 +30,7 @@ summary.batss = function(object, extended=NULL, ...){
     colnames(res$sample)[1] = ""
   }
   if(is.null(extended)){
-    res$extended <- ifelse(is.null(object$call$extended),FALSE,object$call$extended>0)
+    res$extended <- as.numeric(!is.null(object$H0$trial) || !is.null(object$H1$trial))
   }else{
     res$extended <- as.numeric(extended) 
   }
@@ -41,9 +41,9 @@ summary.batss = function(object, extended=NULL, ...){
     
     if (object$type=="surv") {
       # events
-      res$H0$events <- object$H0$sample[,(2*(sum(object$hr$target)+1)+1):(3*(sum(object$hr$target)+1))]
+      res$H0$events <- object$H0$sample[,(2*nrow(object$par$group)+1):(3*nrow(object$par$group))]
       # time observed
-      res$H0$t.obs <- object$H0$sample[,(sum(object$hr$target)+2):(2*(sum(object$hr$target)+1))]
+      res$H0$t.obs <- object$H0$sample[,(nrow(object$par$group)+1):(2*nrow(object$par$group))]
       # trial duration 
       res$H0$t.trial <- object$H0$sample[,"t"]
     }
@@ -134,12 +134,11 @@ summary.batss = function(object, extended=NULL, ...){
       
       if (object$type=="surv") {
         # average sample size at interims
-        if (is.null(object$par$interim$event) || (!is.null(object$par$interim$event.type) && object$par$interim$event.type!="cplusone")) {
-          objectw = rowMeans(sapply(object$H0$trial,function(x) as.matrix(cbind(x$look[,c("n","m","t","t(n)","ev(n)")],!is.na(x$look[,c("t")]))),
-                                          simplify="array"),dims=2,na.rm=TRUE)
-        
-        objectw = cbind(objectw[,-6],abs(diff(c(objectw[,6]*length(object$par$seed),0))),objectw[,6]*length(object$par$seed),objectw[,6])
-        colnames(objectw)[6:8] <- c("stops","n.trial","prcnt.trial")
+        if (!is.null(object$H0$trial) && (is.null(object$par$interim$event) || (!is.null(object$par$interim$event.type) && object$par$interim$event.type!="cplusone"))) {
+          objectw = rowMeans(sapply(object$H0$trial,function(x) as.matrix(cbind(x$look[,c("n","m","t","t(n)","ev(n)")],1-(is.na(x$look[,c("t")])&!is.na(x$look[,c("pos")])),is.na(x$look[,c("pos")]))),
+                                    simplify="array"),dims=2,na.rm=TRUE)
+          objectw = cbind(objectw[,-(6:7)],abs(diff(c(objectw[,6]*length(object$par$seed),0))),objectw[,6]*length(object$par$seed),objectw[,6],objectw[,7]*length(object$par$seed),objectw[,7])
+          colnames(objectw)[6:10] <- c("stops","n.trial","prcnt.trial","n.skipped","prcnt.skipped")
         } else {
           objectw <- NULL
         }
@@ -172,9 +171,9 @@ summary.batss = function(object, extended=NULL, ...){
     
     if (object$type=="surv") {
       # events
-      res$H1$events <- object$H1$sample[,(2*(sum(object$hr$target)+1)+1):(3*(sum(object$hr$target)+1))]
+      res$H1$events <- object$H1$sample[,(2*nrow(object$par$group)+1):(3*nrow(object$par$group))]
       # time observed
-      res$H1$t.obs <- object$H1$sample[,(sum(object$hr$target)+2):(2*(sum(object$hr$target)+1))]
+      res$H1$t.obs <- object$H1$sample[,(nrow(object$par$group)+1):(2*nrow(object$par$group))]
       # trial duration
       res$H1$t.trial <- object$H1$sample[,"t"]
     }
@@ -265,7 +264,7 @@ summary.batss = function(object, extended=NULL, ...){
       
       if (object$type=="surv") {
         # average sample size at interims
-        if (is.null(object$par$interim$event) || (!is.null(object$par$interim$event.type) && object$par$interim$event.type!="cplusone"))  {
+        if (!is.null(object$H1$trial) && (is.null(object$par$interim$event) || (!is.null(object$par$interim$event.type) && object$par$interim$event.type!="cplusone"))) {
           objectw = rowMeans(sapply(object$H1$trial,function(x) as.matrix(cbind(x$look[,c("n","m","t","t(n)","ev(n)")],1-(is.na(x$look[,c("t")])&!is.na(x$look[,c("pos")])),is.na(x$look[,c("pos")]))),
                                     simplify="array"),dims=2,na.rm=TRUE)
           objectw = cbind(objectw[,-(6:7)],abs(diff(c(objectw[,6]*length(object$par$seed),0))),objectw[,6]*length(object$par$seed),objectw[,6],objectw[,7]*length(object$par$seed),objectw[,7])
@@ -282,7 +281,7 @@ summary.batss = function(object, extended=NULL, ...){
       if (!is.null(dim(object$H1$estimate[,3,]))) {
         res$H1$est.error <- if (object$par$H0 && object$par$H1) t(sweep(exp(object$H1$estimate[,3,]),1,object$hr[object$hr$target,5])) else t(sweep(exp(object$H1$estimate[,3,]),1,object$hr[object$hr$target,4]))
       } else {
-        res$H1$est.error <- if (object$par$H0 && object$par$H1) exp(object$H1$estimate[,3,]) - object$hr[object$hr$target,5] else object$H1$estimate[,3,] - object$hr[object$hr$target,4]
+        res$H1$est.error <- if (object$par$H0 && object$par$H1) exp(object$H1$estimate[,3,]) - object$hr[object$hr$target,5] else exp(object$H1$estimate[,3,]) - object$hr[object$hr$target,4]
       }
     } else {
       if (!is.null(dim(object$H1$estimate[,3,]))) {
@@ -315,8 +314,14 @@ print.summary.batss = function(x, ...){
   }
   cat("  (",length(x$par$seed)," Monte Carlo samples)\n",sep="")
   cli_h3("Variables:")
-  for(i in 2:length(x$call$var)){
-    cat("  *",names(x$call$var)[i],":",as.character(x$call$var)[i],"\n")
+  varw = x$call$var
+  if(is.call(varw) && identical(varw[[1]],as.name("list"))){
+    labw = as.character(varw)[-1]
+  }else{
+    labw = sapply(x$par$var,function(v){if(is.function(v)){"<function>"}else{paste(format(v),collapse=" ")}})
+  }
+  for(i in seq_along(labw)){
+    cat("  *",names(x$par$var)[i],":",labw[i],"\n")
   }
   if(!is.null(x$par$RAR)){
     cli_h3("Group randomisation:")
@@ -334,7 +339,7 @@ print.summary.batss = function(x, ...){
   colnames(xw)[1] = ""
   print(xw,row.names=FALSE)
   if (x$type!="surv"){
-    cli_h3("Sample size per interim analyis:\n")
+    cli_h3("Sample size per interim analysis:\n")
     print(x$sample,row.names=FALSE)
   }
   # H0
@@ -344,8 +349,8 @@ print.summary.batss = function(x, ...){
     cli_h2("\n H0: Under the null hypothesis\n")
     #cat(paste0(rep("-",floor(options()$width/2)),collapse=""))
     #
-    if (x$type=="surv" && x$extended>0) {
-      cli_h3("Average sample size per interim analyis:\n")
+    if (x$type=="surv" && x$extended>0 && !is.null(x$H0$avg.sample)) {
+      cli_h3("Average sample size per interim analysis:\n")
       print(x$H0$avg.sample,row.names=FALSE,digits=4)
     }
     cli_h3("Target parameters:\n")
@@ -395,8 +400,8 @@ print.summary.batss = function(x, ...){
     cli_h2("\n H1: Under the alternative hypothesis\n")#cat("\n H1: Under the alternative hypothesis\n")
     #cat(paste0(rep("-",floor(options()$width/2)),collapse=""))
     #
-    if (x$type=="surv" && x$extended>0) {
-      cli_h3("Average sample size per interim analyis:\n")
+    if (x$type=="surv" && x$extended>0 && !is.null(x$H1$avg.sample)) {
+      cli_h3("Average sample size per interim analysis:\n")
       print(x$H1$avg.sample,row.names=FALSE,digits=4)
     }
     cli_h3("Target parameters:\n")

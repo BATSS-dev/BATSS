@@ -2,7 +2,6 @@
 
 ## All functions
 
-- [`BATSS`](BATSS.md) : BATSS
 - [`RAR.optimal()`](RAR.optimal.md) : 'Optimal' control allocation
 - [`RAR.trippa()`](RAR.trippa.md) : RAR of Trippa et al. (2012)
 - [`alloc.balanced()`](alloc.balanced.md) : Balanced allocation function

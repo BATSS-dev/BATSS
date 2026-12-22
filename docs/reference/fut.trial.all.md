@@ -1,7 +1,7 @@
 # trial futility stop
 
-allows stopping the trial for efficacy if *all* active treatment reached
-futility at the look of interest or before.
+allows stopping the trial for futility if *all* target parameters
+reached futility at the look of interest or before.
 
 ## Usage
 

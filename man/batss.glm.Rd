@@ -107,7 +107,7 @@ The function \link{batss.glm} returns an S3 object of class 'batss' with availab
 \item H1 - A list providing trial results under the alternative, like the estimates per target parameter when the corresponding arm was stopped (estimate), the efficacy and futility probabilites per target parameter and overall (target, efficacy and futility), the sample size per group and trial (sample), the probabilities associated to each combination of efficacy and futility per group (scenario), the detailed results per trial (trial), for example.
 \item H0 - A list providing trial results under the global null hypothesis (same structure as H1).
 \item call - The matched call.
-\item type - The type of 'BATSS' analysis (only 'glm' is currently available).
+\item type - The type of 'BATSS' analysis, i.e. '\code{glm}'
 }
 }
 \description{

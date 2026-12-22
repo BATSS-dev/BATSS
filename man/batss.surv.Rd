@@ -84,7 +84,7 @@ batss.surv(
 
 \item{alternative}{A vector of strings providing the one-sided direction of the alternative hypothesis corresponding to each target parameter indicated under '\code{which}' (in the same order). Possibilities are 'greater' or 'less'. If the vector is of length 1, the same direction will be used for all target parameter tests.}
 
-\item{RAR}{A character string indicating the how the response-adaptive randomised probabilities corresponding to each group, reference group included, are defined. If RAR=NULL, equal probabilities of being attributed to each (active) group are used. Check ?BATS::prob.fun for examples.}
+\item{RAR}{A function defining the response-adaptive randomisation probabilities of each group - reference group included - with the same group names and ordering as used in '\code{prob0}'. Arguments of this function will typically consider 'BATSS' ingredients. Check \link{RAR.trippa} and \link{RAR.optimal} for examples. If \code{RAR = NULL} (default), the probabilities/ratios indicated under \code{prob0} will be used throughout (fixed allocation probabilities).}
 
 \item{RAR.control}{An optional list of control parameters the function in 'RAR'.}
 
@@ -131,7 +131,7 @@ batss.surv(
 \value{
 The function \link{batss.surv} returns an S3 object of class 'batss' with available print/summary/plot functions
 \itemize{
-\item beta - A data frame providing information related to the beta parameter vector, like parameter names and values, for example.
+\item hr - A data frame providing information related to the hazard ratios, like parameter names, whether each is a target and the hazard ratio values under H0 and H1, for example.
 \item look - A data frame providing information related to looks, like sample size of a given interim (m) and cumulative sample size at a given interim (n), for example.
 \item par - A list providing different information, like the used seeds (seed) and the groups (group), for example.
 \item H1 - A list providing trial results under the alternative, like the estimates per target parameter when the corresponding arm was stopped (estimate), the efficacy and futility probabilites per target parameter and overall (target, efficacy and futility), the sample size per group and trial (sample), the probabilities associated to each combination of efficacy and futility per group (scenario), the detailed results per trial (trial), for example.

@@ -13,5 +13,5 @@ fut.trial.all(fut.target)
 \link{fut.trial.all} returns a logical constant.
 }
 \description{
-allows stopping the trial for efficacy if \emph{all} active treatment reached futility at the look of interest or before.
+allows stopping the trial for futility if \emph{all} target parameters reached futility at the look of interest or before.
 }
